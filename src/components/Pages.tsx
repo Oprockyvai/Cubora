@@ -27,6 +27,8 @@ import {
   xpForNextLevel,
 } from '../utils/progressionManager';
 import { openPrivacyOptions, useAdState } from '../utils/adsBridge';
+import CloudSaveSection from './CloudSaveSection';
+import { CLOUD_ENABLED } from '../utils/cloudSync';
 import {
   countEndlessUnlocked,
   getActiveEndlessAchievements,
@@ -319,9 +321,12 @@ export const Pages: React.FC<PagesProps> = ({
             </div>
           </div>
 
+          <CloudSaveSection onInteract={onInteract} />
+
           <p className="fine">
-            Block Clash v2.0 · Plays offline. All sounds are synthesized locally;
-            all scores and progress stay strictly on your device.
+            {CLOUD_ENABLED
+              ? 'Block Clash v2.0 · Plays offline. All sounds are synthesized locally; progress stays on your device unless you turn on cloud save.'
+              : 'Block Clash v2.0 · Plays offline. All sounds are synthesized locally; all scores and progress stay strictly on your device.'}
           </p>
         </div>
       </div>
