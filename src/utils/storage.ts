@@ -27,6 +27,16 @@ import { ensureFreshDailyMissions } from './progressionManager';
 
 export const RESUME_STORAGE_KEY = 'cb_resume_v1';
 
+// While a cloud restore is rewriting localStorage and reloading the page, the old in-memory
+// state must not be written back over it (App flushes on visibility change / unmount).
+let localSavesBlocked = false;
+export function blockLocalSaves(): void {
+  localSavesBlocked = true;
+}
+export function areLocalSavesBlocked(): boolean {
+  return localSavesBlocked;
+}
+
 export function createDefaultSaveState(): SaveState {
   const prefersReduced =
     typeof window !== 'undefined' &&
@@ -253,6 +263,7 @@ export function loadSaveState(): SaveState {
 }
 
 export function saveGameState(cb: SaveState): void {
+  if (localSavesBlocked) return;
   try {
     localStorage.setItem('cb2', JSON.stringify(cb));
   } catch {
@@ -261,6 +272,7 @@ export function saveGameState(cb: SaveState): void {
 }
 
 export function saveResumeSnapshot(snapshot: ResumeSnapshot): void {
+  if (localSavesBlocked) return;
   try {
     localStorage.setItem(RESUME_STORAGE_KEY, JSON.stringify(snapshot));
   } catch {
@@ -293,6 +305,7 @@ export function loadResumeSnapshot(): ResumeSnapshot | null {
 }
 
 export function clearResumeSnapshot(): void {
+  if (localSavesBlocked) return;
   try {
     localStorage.removeItem(RESUME_STORAGE_KEY);
   } catch {
@@ -314,6 +327,7 @@ export function loadProgress(): LevelProgress {
 }
 
 export function saveProgress(prog: LevelProgress): void {
+  if (localSavesBlocked) return;
   try {
     localStorage.setItem('qbp', JSON.stringify(prog));
   } catch {
@@ -336,6 +350,7 @@ export function loadLastRevealedLevel(fallbackLevel: number): number {
 }
 
 export function saveLastRevealedLevel(level: number): void {
+  if (localSavesBlocked) return;
   try {
     localStorage.setItem('qbrv', String(Math.max(1, level)));
   } catch {
@@ -359,6 +374,7 @@ export function loadLives(): LivesState {
 }
 
 export function saveLives(lives: LivesState): void {
+  if (localSavesBlocked) return;
   try {
     localStorage.setItem('qbl', JSON.stringify(lives));
   } catch {
@@ -375,6 +391,7 @@ export function loadClassicBest(): number {
 }
 
 export function saveClassicBest(val: number): void {
+  if (localSavesBlocked) return;
   try {
     localStorage.setItem('qbc', String(val));
   } catch {
