@@ -10,21 +10,22 @@
 ```
 Drag. Fit. Clash. Chain.
 
-Block Clash is a tactile, jewel-crafted 8x8 block puzzle built for quick breaks and deep combo runs alike. Place beveled crystal blocks onto the slate board, clear full rows and columns to shatter tiles, and chain consecutive clears for multiplied scores — plays fully offline, with only optional rewarded ads and no waiting.
+Block Clash is a tactile, jewel-crafted 8x8 block puzzle built for quick breaks and deep combo runs alike. Place beveled crystal blocks onto the slate board, clear full rows and columns to shatter tiles, and chain consecutive clears for multiplied scores.
 
-THREE DISTINCT GAME MODES
-- LEVELS: Journey vertically across four illustrated realms — Crystal Valley, Cloud City, Volcano, and Abyss — with quick realm switcher tabs. Tackle unique level goals (points, line clears, collectible relics, color targets, and combo streaks) with limited moves and up to 3 stars per stage.
-- TIMER RUSH: Race against 90-second, 3-minute, or 5-minute clocks. Every cleared line adds +2 seconds of bonus time!
-- CLASSIC ENDLESS: Pure 8x8 puzzle strategy at your own pace with no lives needed and gem or optional ad revives to extend record runs. (Lives apply to Level mode only.)
+THREE GAME MODES
+- LEVELS: Journey across four illustrated realms - Crystal Valley, Cloud City, Volcano and Abyss. Tackle unique goals (points, line clears, collectible relics, color targets and combo streaks) with limited moves and up to 3 stars per stage. Levels use lives, which refill over time or can be bought with gems.
+- TIMER RUSH: Race a 90-second, 3-minute or 5-minute clock. Every cleared line adds bonus time!
+- CLASSIC ENDLESS: Pure 8x8 puzzle strategy at your own pace. No lives needed - play as long as you can, and extend a record run with a gem revive.
 
 BUILT FOR TACTILE FEEL
-- Crisp faceted blocks with distinct material themes (Aurora, Sunset Blaze, Deep Forest, and Ocean Glass)
-- Real-time placement ghost previews, clear-line previews, and instant invalid-drop feedback
-- Interactive 4-step visual guide, full Pause overlay, and customizable procedural synth music, sound effects, haptics, and reduced-motion accessibility
-- Daily login gem streaks, 10 local achievements, detailed lifetime statistics, and personal top-10 device scoreboards
+- Crisp faceted blocks with distinct material themes (Aurora, Sunset Blaze, Deep Forest and Ocean Glass)
+- Placement previews, clear-line previews and instant invalid-drop feedback
+- Interactive visual guide, pause screen, synthesized music and sound effects, haptics and a reduced-motion option
+- Daily gem streaks, daily missions, power-ups, and achievements that never run out: finish one and a tougher tier unlocks
+- Detailed lifetime statistics and a personal top-10 scoreboard on your device
 
 PLAYS OFFLINE
-Play on flights, commutes, or anywhere without signal. Block Clash requires no account and keeps your progress on your device. The app contains ads (optional rewarded ads for bonus gems or a continue, plus occasional ads between games).
+Play on flights, commutes or anywhere without signal. No account needed and your progress stays on your device. The game contains ads: optional rewarded ads for bonus gems or a continue, plus occasional ads between games.
 ```
 
 **Category:** Games > Puzzle  |  **Tags:** Puzzle, Block Puzzle, Casual, Offline, Single Player
