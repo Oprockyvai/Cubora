@@ -14,6 +14,9 @@ workflows:
         ADS_TEST: "true"
         # "true" only if the Play Console target audience includes children.
         ADS_CHILD_DIRECTED: "false"
+        # Optional cloud save backend (see cubora-backend/README.md), e.g.
+        # "https://blockclash-cloud.<you>.workers.dev". Keep "" to ship the game fully offline.
+        CLOUD_API_URL: "https://cubora-backend.skrifathr.workers.dev"
       # To sign Play Store releases with your own upload keystore on Codemagic:
       # 1. Create an Environment Variable group (e.g. `android_keystore`) with:
       #    CM_KEYSTORE_BASE64, CM_KEYSTORE_PASSWORD, CM_KEY_ALIAS, CM_KEY_PASSWORD
@@ -29,6 +32,8 @@ workflows:
           npm run build
       - name: Build offline WebView game bundle (assets/game/index.html)
         script: |
+          # Optional cloud save: empty CLOUD_API_URL = fully offline game, no cloud UI at all.
+          export VITE_CLOUD_API="$CLOUD_API_URL"
           npm run build:android
       - name: Run Flutter tests
         script: |
@@ -77,6 +82,9 @@ workflows:
         # Set back to "true" for any build you will test on your own phone.
         ADS_TEST: "false"
         ADS_CHILD_DIRECTED: "false"
+        # Cloud save backend URL (https). "" = no cloud save. If set, use the cloud privacy policy
+        # (store/privacy_policy_cloud.html) and update Play Data Safety (see store/play_console_answers.md).
+        CLOUD_API_URL: "https://cubora-backend.skrifathr.workers.dev"
     scripts:
       - name: Install Node dependencies & run verification tests
         script: |
@@ -86,6 +94,8 @@ workflows:
           npm run build
       - name: Build offline WebView game bundle (assets/game/index.html)
         script: |
+          # Optional cloud save: empty CLOUD_API_URL = fully offline game, no cloud UI at all.
+          export VITE_CLOUD_API="$CLOUD_API_URL"
           npm run build:android
       - name: Run Flutter tests
         script: |

@@ -19,3 +19,12 @@ Block Clash is an offline-first 8x8 block puzzle game built with React, TypeScri
 - `npm run build:android` — Build offline single-file bundle into `assets/game/` for Flutter Android WebView
 - `npm run lint` — Run TypeScript & ESLint verification
 - `npx --yes tsx --test src/utils/*.test.ts` — Run pure game logic unit tests
+
+## Optional cloud save
+
+The game is offline by default. To offer *Settings → Cloud save* (anonymous account + recovery code to move
+progress to a new phone), deploy the separate `cubora-backend` project (see its README) and set
+`CLOUD_API_URL` in `codemagic.yaml` to its https URL. Leave it empty to ship a fully offline game.
+QUARK Network rewards (optional, configured only on the backend with `QUARK_APP_ID`/`QUARK_APP_SECRET`) add a
+"Connect QUARK" card to that screen automatically. If enabled, publish `store/privacy_policy_cloud.html` and update Play Data Safety
+(see `store/play_console_answers.md`).
