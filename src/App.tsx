@@ -19,6 +19,11 @@ import {
   notifyGameOverForInterstitial,
   requestRewardedAd,
 } from './utils/adsBridge';
+import {
+  installCloudAutoSync,
+  markLocalReset,
+  registerCloudFlush,
+} from './utils/cloudSync';
 import { TutorialModal } from './components/TutorialModal';
 import { ActiveStreakFlare } from './components/WinStreakOverlay';
 import {
@@ -2031,6 +2036,12 @@ export function App() {
 
   useEffect(() => installAdsBridge(), []);
 
+  // Optional cloud save (inactive unless the build has VITE_CLOUD_API and the player opted in).
+  useEffect(() => {
+    registerCloudFlush(() => saveGameState(cbRef.current));
+    return installCloudAutoSync();
+  }, []);
+
   const handleGiveUp = useCallback(() => {
     eraseResumeSnapshot();
     setActiveTargetTool(null);
@@ -2605,6 +2616,7 @@ export function App() {
             okLabel: 'Reset All',
             onConfirm: () => {
               clearAllSavedData();
+              markLocalReset();
               window.location.reload();
             },
           })
