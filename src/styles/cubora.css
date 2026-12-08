@@ -3341,6 +3341,26 @@ h1 {
 }
 
 /* Integrated sculpted bezel crest seals for Locked & Unlocked states */
+.mk-hard {
+  position: absolute;
+  right: -7px;
+  top: -7px;
+  width: 19px;
+  height: 19px;
+  z-index: 4;
+  pointer-events: none;
+}
+
+.mk-hard .hb {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.mk.locked .mk-hard {
+  opacity: 0.8;
+}
+
 .mk-state-seal {
   position: absolute;
   left: 50%;
@@ -3657,6 +3677,9 @@ h1 {
 .pn small {
   font-size: 11px;
   color: var(--mut);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .hrg {
@@ -5740,7 +5763,7 @@ h1 {
 .xp-mini-track {
   display: block;
   width: 100%;
-  min-width: 72px;
+  min-width: 0;
   height: 4px;
   margin-top: 4px;
   border-radius: 999px;
@@ -6110,7 +6133,7 @@ h1 {
 
 .ms-strip {
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 6px;
   padding: 10px;
 }
@@ -6153,9 +6176,13 @@ h1 {
 }
 
 .ms-chip span {
-  font-size: 10px;
+  max-width: 100%;
+  font-size: 9.5px;
   font-weight: 800;
   color: var(--gold);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .emp-sm {
@@ -6688,3 +6715,465 @@ body[data-drag] .meter-surge {
 .cloud-choice .btn2 small { color: var(--mut); font-weight: 600; font-size: 11.5px; }
 .cloud-msg { color: var(--text); }
 .btn2:disabled { opacity: 0.55; cursor: default; }
+
+/* Hard-level intro + Crate modifier */
+.hard-banner {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 auto 8px;
+  padding: 4px 12px 4px 8px;
+  border-radius: 999px;
+  background: rgba(217, 55, 43, 0.18);
+  border: 1px solid rgba(255, 140, 100, 0.55);
+  color: #ffd9c8;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.hard-banner .hb {
+  width: 18px;
+  height: 18px;
+}
+
+.mod-note .mod-name {
+  font-weight: 800;
+  color: #ffd9a6;
+}
+
+.mod-note {
+  margin: 6px 0 10px;
+  font-size: 12.5px;
+  line-height: 1.4;
+  opacity: 0.85;
+}
+
+.k .crate {
+  position: absolute;
+  inset: 2px;
+  z-index: 3;
+  border-radius: 14%;
+  pointer-events: none;
+  background:
+    linear-gradient(135deg, transparent 45%, rgba(48, 26, 8, 0.6) 46%, rgba(48, 26, 8, 0.6) 54%, transparent 55%),
+    linear-gradient(45deg, transparent 45%, rgba(48, 26, 8, 0.6) 46%, rgba(48, 26, 8, 0.6) 54%, transparent 55%),
+    linear-gradient(160deg, #bf8444, #7d4b22);
+  box-shadow: inset 0 0 0 2px #4d2b10, inset 0 2px 0 rgba(255, 224, 170, 0.35), 0 1px 2px rgba(0, 0, 0, 0.45);
+}
+
+.k.cr2 .crate {
+  box-shadow: inset 0 0 0 3px #aab6c4, inset 0 0 0 5px #4d2b10, inset 0 2px 0 rgba(255, 255, 255, 0.3), 0 1px 2px rgba(0, 0, 0, 0.45);
+}
+
+.k.cr0 .crate {
+  opacity: 0.55;
+}
+
+.mod-note .mod-name.mod-ice {
+  color: #bfe9ff;
+}
+
+.k .ice {
+  position: absolute;
+  inset: 2px;
+  z-index: 3;
+  border-radius: 12%;
+  pointer-events: none;
+  background: linear-gradient(145deg, rgba(196, 238, 255, 0.55), rgba(104, 176, 230, 0.34));
+  box-shadow: inset 0 0 0 1.5px rgba(224, 247, 255, 0.85), inset 0 -6px 10px rgba(80, 150, 210, 0.38), 0 0 6px rgba(120, 200, 255, 0.35);
+}
+
+.k .ice::before {
+  content: "";
+  position: absolute;
+  left: 16%;
+  top: 14%;
+  width: 32%;
+  height: 12%;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.75);
+  transform: rotate(-28deg);
+}
+
+/* Dual-currency wallet (Gold on top, Gems below) */
+.gem.wallet {
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 2px;
+  padding: 0 10px 0 9px;
+}
+
+.gem.wallet .wrow {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  line-height: 1;
+}
+
+.gem.wallet b {
+  font-size: 12.5px;
+}
+
+.gem.wallet svg {
+  width: 16px;
+  height: 16px;
+}
+
+.dt .dt-gems {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin-top: 1px;
+  font-size: 10px;
+  font-weight: 800;
+  color: #c9b6ff;
+}
+
+.dt .dt-gems svg {
+  width: 11px;
+  height: 11px;
+}
+
+.win-rewards {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  margin: 4px 0 10px;
+}
+
+.win-rw {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 14px 5px 9px;
+  border-radius: 999px;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 16px;
+  color: #ffe9a8;
+  background: rgba(246, 183, 42, 0.14);
+  border: 1px solid rgba(246, 183, 42, 0.45);
+  animation: winRwPop 0.5s cubic-bezier(0.2, 1.2, 0.4, 1) both;
+}
+
+.win-rw.gems {
+  color: #e2d6ff;
+  background: rgba(150, 110, 255, 0.16);
+  border-color: rgba(170, 140, 255, 0.5);
+}
+
+.win-rw svg {
+  width: 20px;
+  height: 20px;
+}
+
+@keyframes winRwPop {
+  0% {
+    opacity: 0;
+    transform: translateY(8px) scale(0.85);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.rm .win-rw {
+  animation: none;
+}
+
+.wallet-hist .wallet-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.wallet-hist .wh-ic {
+  width: 26px;
+  height: 26px;
+  flex: none;
+  display: grid;
+  place-items: center;
+}
+
+.wallet-hist .wh-ic svg {
+  width: 22px;
+  height: 22px;
+}
+
+.wallet-hist .wh-amt.pos {
+  color: #8ee6a0;
+}
+
+.wallet-hist .wh-amt.neg {
+  color: #ff9a9a;
+}
+
+.ic-inline {
+  width: 1.05em;
+  height: 1.05em;
+  margin-left: 4px;
+  vertical-align: -0.15em;
+  color: #6fe3a0;
+}
+
+.map-jump-btn .ic-arrow {
+  width: 14px;
+  height: 14px;
+}
+
+@media (max-width: 380px) {
+  .hrg {
+    gap: 5px;
+  }
+
+  .gem.wallet {
+    padding: 0 8px 0 7px;
+  }
+}
+
+/* ---------- Graphics quality tiers (html[data-quality]) ----------
+   Only decorative, always-running animations are paused. Gameplay feedback is never touched. */
+html[data-quality='balanced'] .world-sway,
+html[data-quality='balanced'] .world-sway-alt,
+html[data-quality='balanced'] .world-flow,
+html[data-quality='balanced'] .world-float,
+html[data-quality='balanced'] .world-glide,
+html[data-quality='balanced'] .world-drift-slow,
+html[data-quality='balanced'] .world-drift-alt,
+html[data-quality='balanced'] .world-bob,
+html[data-quality='balanced'] .world-bob-alt,
+html[data-quality='balanced'] .world-twinkle,
+html[data-quality='balanced'] .world-smoke-rise,
+html[data-quality='balanced'] .world-ember-rise,
+html[data-quality='balanced'] .world-caustic,
+html[data-quality='balanced'] .world-swim,
+html[data-quality='balanced'] .world-bubble-rise,
+html[data-quality='balanced'] .world-pulse-soft,
+html[data-quality='balanced'] .world-lantern-glow,
+html[data-quality='balanced'] .mk.locked .mk-bob,
+html[data-quality='balanced'] .mpath-flow,
+html[data-quality='low'] .world-sway,
+html[data-quality='low'] .world-sway-alt,
+html[data-quality='low'] .world-flow,
+html[data-quality='low'] .world-float,
+html[data-quality='low'] .world-glide,
+html[data-quality='low'] .world-drift-slow,
+html[data-quality='low'] .world-drift-alt,
+html[data-quality='low'] .world-bob,
+html[data-quality='low'] .world-bob-alt,
+html[data-quality='low'] .world-twinkle,
+html[data-quality='low'] .world-smoke-rise,
+html[data-quality='low'] .world-ember-rise,
+html[data-quality='low'] .world-caustic,
+html[data-quality='low'] .world-swim,
+html[data-quality='low'] .world-bubble-rise,
+html[data-quality='low'] .world-pulse-soft,
+html[data-quality='low'] .world-lantern-glow,
+html[data-quality='low'] .mk:not(.cur) .mk-bob,
+html[data-quality='low'] .mpath-flow,
+html[data-quality='low'] .k .itm,
+html[data-quality='low'] .k.ti::before,
+html[data-quality='low'] .pu-art [class*='pu-anim-'],
+html[data-quality='low'] .wso-rays {
+  animation: none !important;
+}
+
+html[data-quality='low'] .hero-world-chip {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+.rw.qual {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+}
+
+.seg {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.seg-b {
+  min-height: 40px;
+  padding: 0 4px;
+  border-radius: 11px;
+  border: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.seg-b.on {
+  color: #1a1204;
+  border-color: rgba(255, 200, 69, 0.8);
+  background: linear-gradient(180deg, #ffd96b, #f5a623);
+}
+
+.perf-meter {
+  position: fixed;
+  top: calc(env(safe-area-inset-top, 0px) + 2px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 99999;
+  padding: 2px 8px;
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.7);
+  color: #8ef0b0;
+  font: 600 10px/1.4 ui-monospace, Menlo, monospace;
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+/* ---------- Shop ---------- */
+.wallet-btn {
+  cursor: pointer;
+  font: inherit;
+  color: inherit;
+}
+
+.wallet-btn:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+
+.shop-banner {
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: var(--mut);
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--border);
+}
+
+.shop-banner.test {
+  color: #ffe9a8;
+  background: rgba(246, 183, 42, 0.12);
+  border-color: rgba(246, 183, 42, 0.5);
+  font-weight: 700;
+}
+
+.shop-banner.msg {
+  color: var(--text);
+}
+
+.shop-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
+.shop-ic {
+  width: 34px;
+  height: 34px;
+  flex: none;
+}
+
+.shop-ic svg {
+  width: 100%;
+  height: 100%;
+}
+
+.shop-txt {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.shop-txt small,
+.shop-note,
+.shop-restore small {
+  color: var(--mut);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.shop-note {
+  margin: 4px 2px 12px;
+}
+
+.shop-btn {
+  min-height: 42px;
+  padding: 0 14px;
+  white-space: nowrap;
+}
+
+.shop-btn:disabled {
+  opacity: 0.55;
+}
+
+.shop-active {
+  font-weight: 800;
+  font-size: 13px;
+  color: #6fe3a0;
+}
+
+.shop-active.vip {
+  margin: 6px 0 10px;
+}
+
+.shop-vip {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.shop-benefits {
+  margin: 0;
+  padding-left: 18px;
+  color: var(--text);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.shop-plans {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.shop-plan {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+  text-align: center;
+  font-weight: 700;
+  font-size: 13px;
+}
+
+.shop-plan small {
+  color: var(--mut);
+  font-weight: 600;
+}
+
+.shop-link {
+  align-self: flex-start;
+}
+
+.shop-restore {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.shop-state.granted {
+  color: #8ee6a0;
+}
+
+.shop-state.refunded {
+  color: #ff9a9a;
+}
