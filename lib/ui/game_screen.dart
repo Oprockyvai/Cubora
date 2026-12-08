@@ -8,6 +8,8 @@ import 'package:webview_flutter_android/webview_flutter_android.dart';
 
 import '../core/ads_policy.dart';
 import '../core/ads_service.dart';
+import '../core/billing_policy.dart';
+import '../core/billing_service.dart';
 import '../core/game_bridge.dart';
 import '../core/theme.dart';
 import 'error_view.dart';
@@ -44,7 +46,10 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
       // Start ads after the first frame so consent UI has an Activity to attach to.
       WidgetsBinding.instance.addPostFrameCallback((_) {
         AdsService.instance.onStateChanged = _pushAdState;
+        AdsService.instance.suppressInterstitials = () => BillingService.instance.interstitialsSuppressed;
         unawaited(AdsService.instance.start());
+        BillingService.instance.runJs = _runJs;
+        unawaited(BillingService.instance.start());
       });
     }
   }
@@ -66,7 +71,31 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
     );
   }
 
+  void _runJs(String js) {
+    final c = _web;
+    if (c == null || !mounted) return;
+    unawaited(c.runJavaScript(js).catchError((Object _) {}));
+  }
+
+  Future<void> _onBillingMessage(BillingMessage message) async {
+    final billing = BillingService.instance;
+    switch (message) {
+      case BillingQuery():
+        billing.pushState();
+      case BillingBuy(:final productId):
+        await billing.buy(productId);
+      case BillingRestore():
+        await billing.restore();
+      case BillingManage():
+        await billing.manageSubscription();
+      case BillingAck(:final key):
+        await billing.onAck(key);
+    }
+  }
+
   Future<void> _onJsMessage(String message) async {
+    final billing = BillingMessage.parse(message);
+    if (billing != null) return _onBillingMessage(billing);
     final ad = AdMessage.parse(message);
     if (ad == null) return GameBridge.onMessage(message);
     final c = _web;
@@ -81,6 +110,8 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
       case AdPrivacy():
         await AdsService.instance.showPrivacyOptions();
       case AdInterstitial():
+        // Remove Ads / VIP: skip silently, without pausing the game.
+        if (BillingService.instance.interstitialsSuppressed) return;
         await GameBridge.pause(c);
         await AdsService.instance.maybeShowInterstitial();
         if (mounted) await GameBridge.resume(c);
@@ -97,6 +128,8 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     AdsService.instance.onStateChanged = null;
+    AdsService.instance.suppressInterstitials = null;
+    BillingService.instance.runJs = null;
     super.dispose();
   }
 
