@@ -10,13 +10,13 @@ import { locateLevel } from '../utils/levelLogic';
 import { formatModeLabel, xpForNextLevel } from '../utils/progressionManager';
 import { getDailyRewardState } from '../utils/storage';
 import { HomeDustOverlay } from './HomeDustOverlay';
+import { WalletPill } from './WalletPill';
 import {
   AvatarSvg,
   BoltIcon,
   BrandMarkSvg,
   ChartIcon,
   GearIcon,
-  GemIcon,
   GiftIcon,
   HeartIcon,
   HelpIcon,
@@ -134,10 +134,12 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           </button>
 
           <div className="hrg">
-            <div className="gem" id="hgems" title="Gem balance">
-              <GemIcon />
-              <b>{cb.gems.toLocaleString('en-US')}</b>
-            </div>
+            <WalletPill
+              gold={cb.gold}
+              gems={cb.gems}
+              id="hgems"
+              onOpenShop={() => handleAction(() => onOpenPage('pgShop'))}
+            />
             <button
               type="button"
               className="ib"

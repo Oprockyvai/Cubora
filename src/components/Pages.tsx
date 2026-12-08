@@ -27,6 +27,17 @@ import {
   xpForNextLevel,
 } from '../utils/progressionManager';
 import { openPrivacyOptions, useAdState } from '../utils/adsBridge';
+import {
+  achievementReward,
+  costLabel,
+  formatBundle,
+  isEndlessAchievementId,
+  legacyToBundle,
+} from '../data/economy';
+import { WalletPill } from './WalletPill';
+import ShopPage from './ShopPage';
+import { describeLedgerSource } from '../utils/wallet';
+import { setQualityPref, useQuality, type QualityPref } from '../utils/quality';
 import CloudSaveSection from './CloudSaveSection';
 import { CLOUD_ENABLED } from '../utils/cloudSync';
 import {
@@ -39,6 +50,7 @@ import {
   CheckIcon,
   GemIcon,
   GiftIcon,
+  GoldCoinIcon,
   HistoryIcon,
   LockIcon,
   MissionIcon,
@@ -65,6 +77,7 @@ interface PagesProps {
   onSelectSoundPack: (packId: SoundPackId) => void;
   onPreviewSoundPack: (packId: SoundPackId) => void;
   onClaimMission: (missionId: string) => void;
+  onClaimVip: () => void;
   onOpenDailyModal: () => void;
   onOpenAchievementDetail: (ach: AchievementDef) => void;
   onOpenHistoryDetail: (entry: MatchHistoryEntry) => void;
@@ -87,12 +100,14 @@ export const Pages: React.FC<PagesProps> = ({
   onSelectSoundPack,
   onPreviewSoundPack,
   onClaimMission,
+  onClaimVip,
   onOpenDailyModal,
   onOpenAchievementDetail,
   onOpenHistoryDetail,
   onInteract,
 }) => {
   const adState = useAdState();
+  const quality = useQuality();
   const [, setTick] = useState(0);
   const [collectionTab, setCollectionTab] = useState<
     'themes' | 'skins' | 'fx' | 'trophies'
@@ -167,7 +182,8 @@ export const Pages: React.FC<PagesProps> = ({
     ['Lines cleared', st.lines],
     ['Longest combo', `x${Math.max(st.streak, st.longestCombo || 0)}`],
     ['Power-ups used', st.powerUpsUsed || 0],
-    ['Gems earned', st.coinsEarned || 0],
+    ['Gold earned', st.goldEarned || 0],
+    ['Gems earned', st.gemsEarnedTotal || 0],
     ['Time played', formatDuration(st.time)],
     ['Best win streak', `x${cb.bestWinStreak || 0}`],
     ['Levels completed', prog.u - 1],
@@ -246,7 +262,7 @@ export const Pages: React.FC<PagesProps> = ({
                         ? `Lv.${pack.unlockLevel}`
                         : owned
                         ? 'Use'
-                        : `${pack.costGems}G`}
+                        : costLabel('sound', pack.id, pack.costGems)}
                     </button>
                   </div>
                 </div>
@@ -262,6 +278,32 @@ export const Pages: React.FC<PagesProps> = ({
               'Reduced motion',
               'Minimize ambient particles and bursts'
             )}
+            <div className="rw qual">
+              <div>
+                <b>Graphics quality</b>
+                <small>
+                  {quality.pref === 'auto'
+                    ? `Auto: adjusts to your phone (now ${quality.tier})`
+                    : 'Lower is smoother on older phones'}
+                </small>
+              </div>
+              <div className="seg" role="group" aria-label="Graphics quality">
+                {(['auto', 'high', 'balanced', 'low'] as QualityPref[]).map((p) => (
+                  <button
+                    key={p}
+                    type="button"
+                    className={`seg-b${quality.pref === p ? ' on' : ''}`}
+                    aria-pressed={quality.pref === p}
+                    onClick={() => {
+                      onInteract();
+                      setQualityPref(p);
+                    }}
+                  >
+                    {p === 'auto' ? 'Auto' : p === 'high' ? 'High' : p === 'balanced' ? 'Balanced' : 'Low'}
+                  </button>
+                ))}
+              </div>
+            </div>
           </div>
 
           <div className="sec">Guide &amp; Data</div>
@@ -343,10 +385,7 @@ export const Pages: React.FC<PagesProps> = ({
             <BackIcon />
           </button>
           <h3>Missions</h3>
-          <div className="gem">
-            <GemIcon />
-            <b>{cb.gems}</b>
-          </div>
+          <WalletPill gold={cb.gold} gems={cb.gems} />
         </div>
         <div className="pgc" id="misC">
           <div className="pc mis-daily-card">
@@ -416,11 +455,11 @@ export const Pages: React.FC<PagesProps> = ({
                         onClaimMission(m.id);
                       }}
                     >
-                      +{m.rewardGems}G
+                      +{legacyToBundle(m.rewardGems).gold} Gold
                     </button>
                   ) : (
                     <span className="mis-rew">
-                      +{m.rewardGems}G
+                      +{legacyToBundle(m.rewardGems).gold} Gold
                     </span>
                   )}
                 </div>
@@ -488,11 +527,37 @@ export const Pages: React.FC<PagesProps> = ({
                 <div className={`ms-chip${reached ? ' on' : ''}`} key={ms.score}>
                   <strong>{ms.score.toLocaleString('en-US')}</strong>
                   <small>{ms.title}</small>
-                  <span>+{ms.rewardGems}G</span>
+                  <span>+{legacyToBundle(ms.rewardGems).gold} Gold</span>
                 </div>
               );
             })}
           </div>
+
+          <div className="sec">Wallet History</div>
+          {(cb.ledger || []).length === 0 ? (
+            <div className="pc emp-sm">
+              <GoldCoinIcon />
+              <span>Earn or spend Gold and Gems to see your last transactions here.</span>
+            </div>
+          ) : (
+            <div className="pc lbl wallet-hist">
+              {[...cb.ledger].reverse().slice(0, 12).map((e, i) => (
+                <div className="lr wallet-row" key={`${e.t}-${i}`}>
+                  <span className={`wh-ic ${e.c}`}>
+                    {e.c === 'gold' ? <GoldCoinIcon /> : <GemIcon />}
+                  </span>
+                  <div>
+                    <strong>{describeLedgerSource(e.s)}</strong>
+                    <small>{new Date(e.t).toLocaleDateString()}</small>
+                  </div>
+                  <span className={`ls wh-amt ${e.d < 0 ? 'neg' : 'pos'}`}>
+                    {e.d > 0 ? '+' : '−'}
+                    {Math.abs(e.d).toLocaleString('en-US')}
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
 
           <div className="sec">Recent Match History</div>
           {!(cb.history && cb.history.length > 0) ? (
@@ -534,6 +599,20 @@ export const Pages: React.FC<PagesProps> = ({
         </div>
       </div>
 
+      {/* Shop */}
+      <div className={`pg${activePage === 'pgShop' ? ' on' : ''}`} id="pgShop">
+        <div className="pgh">
+          <button type="button" className="ib" aria-label="Back" onClick={handleClose}>
+            <BackIcon />
+          </button>
+          <h3>Shop</h3>
+          <WalletPill gold={cb.gold} gems={cb.gems} />
+        </div>
+        <div className="pgc" id="shopC">
+          {activePage === 'pgShop' && <ShopPage cb={cb} onClaimVip={onClaimVip} />}
+        </div>
+      </div>
+
       {/* Achievements */}
       <div className={`pg${activePage === 'pgAch' ? ' on' : ''}`} id="pgAch">
         <div className="pgh">
@@ -546,10 +625,7 @@ export const Pages: React.FC<PagesProps> = ({
             <BackIcon />
           </button>
           <h3>Achievements</h3>
-          <div className="gem">
-            <GemIcon />
-            <b>{cb.gems}</b>
-          </div>
+          <WalletPill gold={cb.gold} gems={cb.gems} />
         </div>
         <div className="pgc" id="achC">
           <div className="lts">
@@ -600,7 +676,7 @@ export const Pages: React.FC<PagesProps> = ({
                 </span>
                 <div>
                   <b>{a.title}</b>
-                  <small>{a.desc} · +{a.rewardGems}G</small>
+                  <small>{a.desc} · +{formatBundle(achievementReward(a.rewardGems, isEndlessAchievementId(a.id)))}</small>
                   <div className="pb">
                     <i style={{ width: `${(cur / a.target) * 100}%` }} />
                   </div>
@@ -630,10 +706,7 @@ export const Pages: React.FC<PagesProps> = ({
             <BackIcon />
           </button>
           <h3>Collection Room</h3>
-          <div className="gem" id="tgems">
-            <GemIcon />
-            <b>{cb.gems}</b>
-          </div>
+          <WalletPill gold={cb.gold} gems={cb.gems} id="tgems" />
         </div>
         <div className="pgc" id="thmC">
           <div className="lts">
@@ -689,7 +762,7 @@ export const Pages: React.FC<PagesProps> = ({
                           ? 'Equipped'
                           : owned
                           ? 'Unlocked'
-                          : `Unlock for ${t.cost} gems`}
+                          : `Unlock for ${costLabel('theme', t.id, t.cost)}`}
                       </small>
                     </div>
                     <button
@@ -701,7 +774,7 @@ export const Pages: React.FC<PagesProps> = ({
                         onSelectTheme(t.id);
                       }}
                     >
-                      {equipped ? 'Active' : owned ? 'Equip' : `${t.cost} Gems`}
+                      {equipped ? 'Active' : owned ? 'Equip' : costLabel('theme', t.id, t.cost)}
                     </button>
                   </div>
                 );
@@ -746,7 +819,7 @@ export const Pages: React.FC<PagesProps> = ({
                         ? `Lv.${sk.unlockLevel}`
                         : owned
                         ? 'Equip'
-                        : `${sk.costGems} Gems`}
+                        : costLabel('skin', sk.id, sk.costGems)}
                     </button>
                   </div>
                 );
@@ -786,7 +859,7 @@ export const Pages: React.FC<PagesProps> = ({
                         ? `Lv.${ef.unlockLevel}`
                         : owned
                         ? 'Equip'
-                        : `${ef.costGems} Gems`}
+                        : costLabel('effect', ef.id, ef.costGems)}
                     </button>
                   </div>
                 );
@@ -830,7 +903,7 @@ export const Pages: React.FC<PagesProps> = ({
                           ? `Lv.${pk.unlockLevel}`
                           : owned
                           ? 'Equip'
-                          : `${pk.costGems}G`}
+                          : costLabel('sound', pk.id, pk.costGems)}
                       </button>
                     </div>
                   </div>

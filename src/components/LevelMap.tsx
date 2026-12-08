@@ -1,5 +1,7 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { THEMED_MAPS } from '../data/maps';
+import { isHardLevel } from '../data/levelConfig';
+import { streakBonusBundle } from '../data/economy';
 import {
   BiomePalette,
   LevelProgress,
@@ -35,10 +37,12 @@ import {
   WIN_STREAK_MILESTONES,
 } from '../utils/streakLogic';
 import {
+  ArrowUpRightIcon,
   BackIcon,
   CheckIcon,
   FlameIcon,
-  GemIcon,
+  GoldCoinIcon,
+  HardBadgeIcon,
   HeartIcon,
   LockIcon,
   MapGemSvg,
@@ -617,9 +621,9 @@ export const LevelMap: React.FC<LevelMapProps> = ({
             </strong>
             <small>
               {streakInfo.nextTargetStreak
-                ? `${streakInfo.gemsNeeded} win${streakInfo.gemsNeeded > 1 ? 's' : ''} to +${streakInfo.nextBonusGems}`
-                : `+${streakInfo.bonusGems} bonus`}
-              <GemIcon className="msb-sg" />
+                ? `${streakInfo.gemsNeeded} win${streakInfo.gemsNeeded > 1 ? 's' : ''} to +${streakBonusBundle(streakInfo.nextBonusGems).gold}`
+                : `+${streakBonusBundle(streakInfo.bonusGems).gold} bonus`}
+              <GoldCoinIcon className="msb-sg" />
             </small>
           </div>
         </div>
@@ -642,8 +646,8 @@ export const LevelMap: React.FC<LevelMapProps> = ({
                   <span className="msb-dot" />
                   <small>{m.label}</small>
                   <b>
-                    +{m.bonusGems}
-                    <GemIcon />
+                    +{streakBonusBundle(m.bonusGems).gold}
+                    <GoldCoinIcon />
                   </b>
                 </div>
               );
@@ -1332,7 +1336,7 @@ export const LevelMap: React.FC<LevelMapProps> = ({
                   : 'locked';
               const st = prog.s[n] || 0;
               const ms = n % 10 === 0;
-              const ch = n % 10 === 5;
+              const ch = isHardLevel(n);
               const kind =
                 cls === 'locked'
                   ? 'd'
@@ -1356,7 +1360,7 @@ export const LevelMap: React.FC<LevelMapProps> = ({
                   }}
                   aria-label={`Level ${n}${
                     cls === 'locked' ? ' (Locked)' : cls === 'done' ? ' (Unlocked)' : ''
-                  }`}
+                  }${ch ? ', Hard level' : ''}`}
                   onClick={(e) => handleNodeClick(e, n)}
                 >
                   <span className="mk-bob">
@@ -1364,6 +1368,11 @@ export const LevelMap: React.FC<LevelMapProps> = ({
                     {justUnlocked && <span className="unlock-burst" aria-hidden="true" />}
                     <MapGemSvg kind={kind} ms={ms} />
                     <span className="mk-num">{n}</span>
+                    {ch && (
+                      <span className="mk-hard" aria-hidden="true">
+                        <HardBadgeIcon />
+                      </span>
+                    )}
                     {cls === 'locked' && (
                       <span className="mk-state-seal is-locked" aria-hidden="true">
                         <LockIcon className="mk-seal-svg" />
@@ -1407,7 +1416,7 @@ export const LevelMap: React.FC<LevelMapProps> = ({
           aria-label={`Jump to current level ${prog.u}`}
         >
           <span>Lv {prog.u}</span>
-          <span aria-hidden="true">↗</span>
+          <ArrowUpRightIcon className="ic-arrow" />
         </button>
       )}
 

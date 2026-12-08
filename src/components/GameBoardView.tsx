@@ -28,6 +28,8 @@ import {
   hasAnyOccupiedCell,
 } from '../utils/powerUpManager';
 import { formatClock } from '../utils/storage';
+import { crateHp, isCollectibleItem, isCrate } from '../utils/modifiers/crates';
+import { isFrozenCell } from '../utils/modifiers/frozen';
 import {
   BrandMarkSvg,
   CheckIcon,
@@ -905,7 +907,9 @@ export const GameBoardView: React.FC<GameBoardViewProps> = ({
             }}
           >
             {board.map((v, i) => {
-              const t = v >= 0 ? boardItems[i] : 0;
+              const raw = v >= 0 ? boardItems[i] : 0;
+              const crate = isCrate(raw);
+              const t = isCollectibleItem(raw) ? raw : 0;
               const isPop = popCells.has(i);
               const crashDelay = crashCells.get(i);
               const isCrash = crashDelay !== undefined;
@@ -920,6 +924,9 @@ export const GameBoardView: React.FC<GameBoardViewProps> = ({
               let cls = 'k';
               if (v >= 0) cls += ' f';
               if (t) cls += ' ti';
+              if (crate) cls += ` cr cr${crateHp(raw)}`;
+              const frozen = isFrozenCell(v);
+              if (frozen) cls += ' fz';
               if (isPop) cls += ' pl';
               if (isCrash) cls += ' crash';
               if (isDead) cls += ' dead';
@@ -960,6 +967,8 @@ export const GameBoardView: React.FC<GameBoardViewProps> = ({
                       : undefined
                   }
                 >
+                  {crate && <s className="crate" />}
+                  {frozen && <s className="ice" />}
                   {t > 0 && (
                     <s className="itm">
                       <ItemSvg itemIndex={t - 1} />

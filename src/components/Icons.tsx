@@ -265,6 +265,33 @@ export const GemIcon: React.FC<{ className?: string }> = ({ className }) => (
   </svg>
 );
 
+/** Original Gold coin: metallic rim, bevelled face and an embossed block emblem. */
+export const GoldCoinIcon: React.FC<{ className?: string }> = ({ className }) => {
+  const uid = React.useId().replace(/[^a-zA-Z0-9]/g, '');
+  return (
+    <svg className={className} viewBox="0 0 24 24" aria-hidden="true">
+      <defs>
+        <linearGradient id={`gcRim${uid}`} x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="#fff3b8" />
+          <stop offset="0.5" stopColor="#f0b72f" />
+          <stop offset="1" stopColor="#9a5d0b" />
+        </linearGradient>
+        <radialGradient id={`gcFace${uid}`} cx="0.35" cy="0.28" r="0.95">
+          <stop offset="0" stopColor="#ffe786" />
+          <stop offset="0.55" stopColor="#f6b72a" />
+          <stop offset="1" stopColor="#cf8412" />
+        </radialGradient>
+      </defs>
+      <circle cx="12" cy="12" r="10.6" fill={`url(#gcRim${uid})`} />
+      <circle cx="12" cy="12" r="8.7" fill={`url(#gcFace${uid})`} stroke="#a9690d" strokeWidth="0.8" />
+      <rect x="8.2" y="8.7" width="7.6" height="7.6" rx="1.8" fill="#bf7a10" />
+      <rect x="8.2" y="8" width="7.6" height="7.6" rx="1.8" fill="#ffe9a3" />
+      <rect x="9.7" y="9.5" width="4.6" height="4.6" rx="1" fill="#f2b72f" />
+      <path d="M5.4 8.4A8.1 8.1 0 0 1 11 3.9" fill="none" stroke="#fffbe6" strokeOpacity="0.8" strokeWidth="1.1" strokeLinecap="round" />
+    </svg>
+  );
+};
+
 export const StarIcon: React.FC<{ className?: string }> = ({ className }) => (
   <svg className={className} viewBox="0 0 24 24" aria-hidden="true">
     <path d="M12 2l3 6.6 7.2.8-5.4 4.8 1.6 7.1L12 17.6 5.6 21.3l1.6-7.1L1.8 9.4 9 8.6z" />
@@ -326,6 +353,24 @@ export const HeartIcon: React.FC<{ on: boolean; className?: string }> = ({
   );
 };
 
+/** Small shield-and-flame crest marking authored Hard levels on the map. */
+export const HardBadgeIcon: React.FC<{ className?: string }> = ({ className = 'hb' }) => (
+  <svg className={className} viewBox="0 0 24 24" aria-hidden="true">
+    <path
+      d="M12 2.2l8 2.9v6.1c0 5-3.3 8.5-8 10.6-4.7-2.1-8-5.6-8-10.6V5.1z"
+      fill="#d9372b"
+      stroke="#fff1d0"
+      strokeWidth="1.5"
+      strokeLinejoin="round"
+    />
+    <path d="M12 3.6l6.6 2.4v5.2c0 1.6-.3 3-.9 4.2C16.6 9.6 13.8 7 12 3.6z" fill="#ff7a4d" opacity="0.55" />
+    <path
+      d="M12 5.8c.3 2.3-2.4 3.3-2.4 5.9a2.9 2.9 0 005.8 0c0-1.3-.7-2.1-1.3-2.9-.2 1.1-.8 1.6-1.4 1.7.6-2.1.2-3.4-.7-4.7z"
+      fill="#fff3cf"
+    />
+  </svg>
+);
+
 export const LockIcon: React.FC<{ className?: string }> = ({ className = 'lk' }) => (
   <svg className={className} viewBox="0 0 24 24" aria-hidden="true">
     <path
@@ -343,6 +388,37 @@ export const LockIcon: React.FC<{ className?: string }> = ({ className = 'lk' })
 
 export const CheckIcon: React.FC<{ className?: string }> = ({ className }) => (
   <svg className={className} viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M5 12.5l4.5 4.5L19 7.5" />
+  </svg>
+);
+
+/** Stand-alone stroked icons (explicit stroke so they never depend on parent CSS). */
+export const ArrowUpRightIcon: React.FC<{ className?: string }> = ({ className }) => (
+  <svg
+    className={className}
+    viewBox="0 0 24 24"
+    aria-hidden="true"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2.4"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+  >
+    <path d="M7 17L17 7M9 7h8v8" />
+  </svg>
+);
+
+export const TickIcon: React.FC<{ className?: string }> = ({ className }) => (
+  <svg
+    className={className}
+    viewBox="0 0 24 24"
+    aria-hidden="true"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2.8"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+  >
     <path d="M5 12.5l4.5 4.5L19 7.5" />
   </svg>
 );

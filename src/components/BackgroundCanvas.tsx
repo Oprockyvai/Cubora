@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import { DEFAULT_COLORS } from '../data/constants';
+import { getQualityProfile, isSampling, reportFrameWindow, subscribeQuality } from '../utils/quality';
 
 interface Particle {
   x: number;
@@ -22,12 +23,22 @@ class FxPool {
   public width = 0;
   public height = 0;
 
+  /** Scaled particle count for the current quality tier (never below 2). */
+  private n(base: number): number {
+    return Math.max(2, Math.round(base * getQualityProfile().fxScale));
+  }
+
+  private cap(): number {
+    return getQualityProfile().maxParticles;
+  }
+
   public spawnBurst(x: number, y: number, colorIdx: number): void {
-    if (this.reducedMotion || this.particles.length > 360) return;
+    if (this.reducedMotion || this.particles.length > this.cap()) return;
     const col =
       this.palette[colorIdx >= 0 ? colorIdx % this.palette.length : 0] ||
       DEFAULT_COLORS[0];
-    for (let k = 0; k < 8; k++) {
+    const count = this.n(8);
+    for (let k = 0; k < count; k++) {
       const a = Math.random() * Math.PI * 2;
       const v = 130 + Math.random() * 310;
       this.particles.push({
@@ -47,13 +58,14 @@ class FxPool {
   }
 
   public spawnHammerImpact(x: number, y: number, colorIdx: number): void {
-    if (this.reducedMotion || this.particles.length > 380) return;
+    if (this.reducedMotion || this.particles.length > this.cap()) return;
     const col =
       this.palette[colorIdx >= 0 ? colorIdx % this.palette.length : 0] ||
       DEFAULT_COLORS[0];
     const sparks = ['#fff6c4', '#ffc845', '#ff8c38', col];
-    for (let k = 0; k < 18; k++) {
-      const a = (k / 18) * Math.PI * 2 + (Math.random() - 0.5) * 0.25;
+    const count = this.n(18);
+    for (let k = 0; k < count; k++) {
+      const a = (k / count) * Math.PI * 2 + (Math.random() - 0.5) * 0.25;
       const v = 170 + Math.random() * 340;
       this.particles.push({
         x,
@@ -72,10 +84,11 @@ class FxPool {
   }
 
   public spawnBoomExplosion(x: number, y: number): void {
-    if (this.reducedMotion || this.particles.length > 400) return;
+    if (this.reducedMotion || this.particles.length > this.cap()) return;
     const fire = ['#fff5bd', '#ffc845', '#ff7b29', '#ff3d5e', '#ffffff'];
-    for (let k = 0; k < 34; k++) {
-      const a = (k / 34) * Math.PI * 2 + (Math.random() - 0.5) * 0.22;
+    const count = this.n(34);
+    for (let k = 0; k < count; k++) {
+      const a = (k / count) * Math.PI * 2 + (Math.random() - 0.5) * 0.22;
       const v = 160 + Math.random() * 420;
       this.particles.push({
         x,
@@ -94,10 +107,11 @@ class FxPool {
   }
 
   public spawnColorNova(x: number, y: number): void {
-    if (this.reducedMotion || this.particles.length > 380) return;
+    if (this.reducedMotion || this.particles.length > this.cap()) return;
     const cols = this.palette.length >= 6 ? this.palette : DEFAULT_COLORS;
-    for (let k = 0; k < 22; k++) {
-      const a = (k / 22) * Math.PI * 2;
+    const count = this.n(22);
+    for (let k = 0; k < count; k++) {
+      const a = (k / count) * Math.PI * 2;
       const v = 150 + Math.random() * 320;
       this.particles.push({
         x,
@@ -120,7 +134,8 @@ class FxPool {
     const cols = this.palette.length >= 6 ? this.palette : DEFAULT_COLORS;
     const cx = (this.width || window.innerWidth) / 2;
     const cy = (this.height || window.innerHeight) * 0.35;
-    for (let k = 0; k < 76; k++) {
+    const count = this.n(76);
+    for (let k = 0; k < count; k++) {
       const a = Math.random() * Math.PI * 2;
       const v = 150 + Math.random() * 430;
       this.particles.push({
@@ -142,7 +157,8 @@ class FxPool {
   public spawnHeartShatter(x: number, y: number): void {
     if (this.reducedMotion) return;
     const cols = ['#ff3d5e', '#ff8aa0', '#b3112f', '#ffffff'];
-    for (let k = 0; k < 40; k++) {
+    const count = this.n(40);
+    for (let k = 0; k < count; k++) {
       const a = Math.random() * Math.PI * 2;
       const v = 140 + Math.random() * 400;
       this.particles.push({
@@ -179,10 +195,10 @@ export const BackgroundCanvas: React.FC = () => {
 
     let W = window.innerWidth;
     let H = window.innerHeight;
-    let DPR = Math.min(1.5, window.devicePixelRatio || 1);
+    let DPR = Math.min(getQualityProfile().dprCap, window.devicePixelRatio || 1);
 
     const fit = () => {
-      DPR = Math.min(1.5, window.devicePixelRatio || 1);
+      DPR = Math.min(getQualityProfile().dprCap, window.devicePixelRatio || 1);
       W = window.innerWidth;
       H = window.innerHeight;
       fxPool.width = W;
@@ -197,6 +213,9 @@ export const BackgroundCanvas: React.FC = () => {
 
     fit();
     window.addEventListener('resize', fit);
+    // A tier change (auto downgrade or Settings) re-fits the canvases at the new resolution.
+    const unsubQuality = subscribeQuality(fit);
+    const samples: number[] = [];
 
     // Pre-grouped by color index for fast batched rendering on mobile WebView
     const dots = Array.from({ length: 24 }, (_, i) => ({
@@ -224,7 +243,8 @@ export const BackgroundCanvas: React.FC = () => {
         return;
       }
 
-      const dt = Math.min(0.05, (now - last) / 1000);
+      const rawMs = now - last;
+      const dt = Math.min(0.05, rawMs / 1000);
       last = now;
       frameNum++;
 
@@ -235,10 +255,20 @@ export const BackgroundCanvas: React.FC = () => {
       // Render ambient dots at ~30fps only while actively playing, and never while a
       // block is being dragged (keeps the main thread free for pointer tracking).
       const dragging = document.body.hasAttribute('data-drag');
+      const profile = getQualityProfile();
+
+      // Auto quality: measure real frame times during gameplay (not while dragging).
+      if (!dragging && gameplayVisible && isSampling() && rawMs < 250) {
+        samples.push(rawMs);
+        if (samples.length >= 120) {
+          reportFrameWindow(samples);
+          samples.length = 0;
+        }
+      }
       if (dragging) {
         lastBg = now; // freeze the ambient layer in place; no clear, no flicker
-      } else if (gameplayVisible && !fxPool.reducedMotion) {
-        if (frameNum % 2 === 0) {
+      } else if (gameplayVisible && !fxPool.reducedMotion && profile.ambientDots > 0) {
+        if (frameNum % profile.ambientEvery === 0) {
           const d2 = Math.min(0.1, (now - lastBg) / 1000);
           lastBg = now;
           bgDirty = true;
@@ -249,7 +279,8 @@ export const BackgroundCanvas: React.FC = () => {
             bx.fillStyle = pal[ci];
             bx.globalAlpha = 0.22;
             bx.beginPath();
-            for (let i = ci; i < dots.length; i += pal.length) {
+            const dotLimit = Math.min(dots.length, profile.ambientDots);
+            for (let i = ci; i < dotLimit; i += pal.length) {
               const d = dots[i];
               d.y -= d.s * d2;
               if (d.y < -0.02) {
@@ -318,6 +349,7 @@ export const BackgroundCanvas: React.FC = () => {
     return () => {
       window.cancelAnimationFrame(rafId);
       window.removeEventListener('resize', fit);
+      unsubQuality();
     };
   }, []);
 

@@ -1,7 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
-  DAILY_REWARDS,
-  LIFE_GEM_COST,
   MAX_LIVES,
   TIMER_DURATIONS,
 } from '../data/constants';
@@ -15,6 +13,17 @@ import {
 } from '../types/game';
 import { adLivesLeftToday, useAdState } from '../utils/adsBridge';
 import { describeLevel, makeLevel } from '../utils/levelLogic';
+import { getLevelCrates, getLevelFrozen } from '../data/levelConfig';
+import {
+  ECONOMY,
+  achievementReward,
+  dailyLoginReward,
+  formatBundle,
+  isEndlessAchievementId,
+  lifePrice,
+  revivePrice,
+  streakBonusBundle,
+} from '../data/economy';
 import { formatModeLabel } from '../utils/progressionManager';
 import { formatClock, formatDuration, getDailyRewardState } from '../utils/storage';
 import {
@@ -28,6 +37,8 @@ import {
   CheckIcon,
   FlameIcon,
   GemIcon,
+  GoldCoinIcon,
+  HardBadgeIcon,
   HelpIcon,
   ItemSvg,
   LevelGoalIcon,
@@ -93,8 +104,9 @@ interface ModalsProps {
     movesLeft: number;
     lbRank: number;
     winStreak: number;
-    streakBonusGems: number;
-    starGems: number;
+    streakBonusGold: number;
+    levelGold: number;
+    levelGems: number;
   };
   onNextLevel: () => void;
   onWinToMap: () => void;
@@ -105,7 +117,7 @@ interface ModalsProps {
     score: number;
     revived: boolean;
   };
-  onContinueWithGems: () => boolean;
+  onContinueWithGold: () => boolean;
   onContinueWithAd: () => void;
   onGiveUp: () => void;
 
@@ -186,7 +198,7 @@ export const Modals: React.FC<ModalsProps> = ({
   onNextLevel,
   onWinToMap,
   failState,
-  onContinueWithGems,
+  onContinueWithGold,
   onContinueWithAd,
   onGiveUp,
   onBuyLife,
@@ -381,7 +393,7 @@ export const Modals: React.FC<ModalsProps> = ({
         <div className="card">
           <h2>Daily Reward</h2>
           <div className="dg" id="dgrid">
-            {DAILY_REWARDS.map((g, i) => (
+            {ECONOMY.dailyLogin.map((reward, i) => (
               <div
                 key={i}
                 className={`dt${i < dailyDone ? ' dn' : ''}${
@@ -389,8 +401,13 @@ export const Modals: React.FC<ModalsProps> = ({
                 }`}
               >
                 <small>Day {i + 1}</small>
-                <GemIcon />
-                <b>{g}</b>
+                <GoldCoinIcon />
+                <b>{reward.gold}</b>
+                {reward.gems > 0 && (
+                  <span className="dt-gems">
+                    <GemIcon />+{reward.gems}
+                  </span>
+                )}
                 {i < dailyDone && (
                   <em>
                     <CheckIcon />
@@ -414,7 +431,7 @@ export const Modals: React.FC<ModalsProps> = ({
                 onClaimDaily();
               }}
             >
-              Claim +{DAILY_REWARDS[dailyState.idx]} Gems
+              Claim +{formatBundle(dailyLoginReward(dailyState.idx))}
             </button>
           )}
           <button
@@ -521,6 +538,12 @@ export const Modals: React.FC<ModalsProps> = ({
         {previewLevel && (
           <div className="card">
             <h2 id="ln">Level {previewLevel.n}</h2>
+            {previewLevel.difficulty === 'hard' && (
+              <div className="hard-banner">
+                <HardBadgeIcon className="hb" />
+                <span>Hard level</span>
+              </div>
+            )}
             <div className="gi" id="lic">
               {previewLevel.type === 'item' ? (
                 <span className="gic">
@@ -533,6 +556,21 @@ export const Modals: React.FC<ModalsProps> = ({
             <p className="goal" id="lg">
               {renderHighlightedDesc(previewLevel)}
             </p>
+            {getLevelCrates(previewLevel.n).length > 0 && (
+              <p className="mod-note">
+                <span className="mod-name">Crates</span> fill their cell but still count towards a line. Clear a line through
+                one to hit it
+                {getLevelCrates(previewLevel.n).some((c) => c[2] === 2)
+                  ? ' — steel crates take two hits.'
+                  : '.'}
+              </p>
+            )}
+            {getLevelFrozen(previewLevel.n).length > 0 && (
+              <p className="mod-note">
+                <span className="mod-name mod-ice">Ice</span> cells can&apos;t be filled. Clear a
+                line right next to one to melt it.
+              </p>
+            )}
             <div className="ws" id="lst">
               {[1, 2, 3].map((i) => (
                 <i key={i} className={i <= previewStars ? 'on' : undefined}>
@@ -594,6 +632,21 @@ export const Modals: React.FC<ModalsProps> = ({
             )}
           </p>
 
+          {(winState.levelGold > 0 || winState.levelGems > 0) && (
+            <div className="win-rewards" aria-label="Level reward">
+              {winState.levelGold > 0 && (
+                <span className="win-rw">
+                  <GoldCoinIcon />+{winState.levelGold}
+                </span>
+              )}
+              {winState.levelGems > 0 && (
+                <span className="win-rw gems">
+                  <GemIcon />+{winState.levelGems}
+                </span>
+              )}
+            </div>
+          )}
+
           <div
             className={`win-streak-box tier-${winStreakInfo.tier}`}
             data-testid="win-streak-box"
@@ -606,19 +659,19 @@ export const Modals: React.FC<ModalsProps> = ({
                 <span className="wsb-title-col">
                   <strong>×{winStreakInfo.streak} {winStreakInfo.label}</strong>
                   <small>
-                    {winState.streakBonusGems > 0
+                    {winState.streakBonusGold > 0
                       ? 'Active win bonus'
                       : `${winStreakInfo.gemsNeeded} more win for bonus`}
                   </small>
                 </span>
               </span>
-              {winState.streakBonusGems > 0 ? (
+              {winState.streakBonusGold > 0 ? (
                 <span className="wsb-reward">
-                  <GemIcon />+{winState.streakBonusGems}
+                  <GoldCoinIcon />+{winState.streakBonusGold}
                 </span>
               ) : (
                 <span className="wsb-next">
-                  +{winStreakInfo.nextBonusGems} <GemIcon />
+                  +{streakBonusBundle(winStreakInfo.nextBonusGems).gold} <GoldCoinIcon />
                 </span>
               )}
             </div>
@@ -647,8 +700,8 @@ export const Modals: React.FC<ModalsProps> = ({
                       <span className="wsb-dot" />
                       <small>{m.label}</small>
                       <b>
-                        +{m.bonusGems}
-                        <GemIcon />
+                        +{streakBonusBundle(m.bonusGems).gold}
+                        <GoldCoinIcon />
                       </b>
                     </div>
                   );
@@ -692,17 +745,17 @@ export const Modals: React.FC<ModalsProps> = ({
               ? livesApply
                 ? 'You already revived once this run. Give up to record your score and lose one life.'
                 : 'You already revived once this run. Give up to record your score.'
-              : 'Clear 3 dense rows for 10 gems and keep your combo alive.'}
+              : `Clear 3 dense rows for ${revivePrice().amount} Gold and keep your combo alive.`}
           </p>
           {!failState.revived && (
             <button
               type="button"
               ref={watchBtnRef}
-              className={`btn${cb.gems < 10 ? ' dim' : ''}`}
+              className={`btn${cb.gold < revivePrice().amount ? ' dim' : ''}`}
               id="watch"
               onClick={() => {
                 onInteract();
-                const ok = onContinueWithGems();
+                const ok = onContinueWithGold();
                 if (!ok && watchBtnRef.current) {
                   watchBtnRef.current.animate(
                     [
@@ -717,8 +770,8 @@ export const Modals: React.FC<ModalsProps> = ({
             >
               Continue
               <span className="gc">
-                <GemIcon />
-                10
+                <GoldCoinIcon />
+                {revivePrice().amount}
               </span>
             </button>
           )}
@@ -820,7 +873,7 @@ export const Modals: React.FC<ModalsProps> = ({
             {overState.mode === 'start'
               ? 'Lives are only used in Level mode.'
               : overState.needsLife
-                ? 'Buy a life with gems or wait for one to regenerate.'
+                ? 'Buy a life with Gold or wait for one to regenerate.'
                 : `Best: ${Math.round(overState.best).toLocaleString('en-US')}`}
           </p>
           <p id="lbr" className="lbr">
@@ -838,15 +891,15 @@ export const Modals: React.FC<ModalsProps> = ({
           {overState.needsLife && overState.lives < 1 && (
             <button
               type="button"
-              className={`btn${cb.gems < LIFE_GEM_COST ? ' dim' : ''}`}
+              className={`btn${cb.gold < lifePrice().amount ? ' dim' : ''}`}
               id="buyLife"
               onClick={() => {
                 onInteract();
                 onBuyLife();
               }}
             >
-              Buy a Life · {LIFE_GEM_COST}
-              <GemIcon />
+              Buy a Life · {lifePrice().amount}
+              <GoldCoinIcon />
             </button>
           )}
           {overState.needsLife && overState.lives < 1 && adState.rewarded && adLivesLeftToday() > 0 && (
@@ -930,7 +983,7 @@ export const Modals: React.FC<ModalsProps> = ({
               <div className="detail-reward-pill">
                 <GemIcon />
                 <span>
-                  Reward: +{selectedAchievement.rewardGems} Gems{' '}
+                  Reward: +{formatBundle(achievementReward(selectedAchievement.rewardGems, isEndlessAchievementId(selectedAchievement.id)))}{' '}
                   {unlocked && unlockedTs
                     ? `· Unlocked ${new Date(unlockedTs).toLocaleDateString()}`
                     : '· Locked'}
@@ -995,6 +1048,10 @@ export const Modals: React.FC<ModalsProps> = ({
               <div>
                 <strong>+{selectedHistory.xpEarned} XP</strong>
                 <small>Earned</small>
+              </div>
+              <div>
+                <strong>+{selectedHistory.goldEarned ?? 0}</strong>
+                <small>Gold</small>
               </div>
               <div>
                 <strong>+{selectedHistory.gemsEarned}</strong>

@@ -5,7 +5,8 @@ import {
   WIN_STREAK_MILESTONES,
   WinStreakMilestoneEvent,
 } from '../utils/streakLogic';
-import { FlameIcon, GemIcon } from './Icons';
+import { streakBonusBundle } from '../data/economy';
+import { FlameIcon, GoldCoinIcon } from './Icons';
 
 export interface ActiveStreakFlare {
   key: number;
@@ -180,11 +181,11 @@ export const WinStreakOverlay: React.FC<WinStreakOverlayProps> = ({ flare }) => 
 
           {/* Integrated Reward End-Cap */}
           {event.bonusGems > 0 ? (
-            <div className="wso-reward" aria-label={`+${event.bonusGems} gems per win`}>
-              <GemIcon className="wso-gem" />
+            <div className="wso-reward" aria-label={`+${streakBonusBundle(event.bonusGems).gold} Gold per win`}>
+              <GoldCoinIcon className="wso-gem" />
               <div>
-                <strong>+{event.bonusGems}</strong>
-                <small>GEMS</small>
+                <strong>+{streakBonusBundle(event.bonusGems).gold}</strong>
+                <small>GOLD</small>
               </div>
             </div>
           ) : (

@@ -3,12 +3,15 @@ import { POWER_UP_DEFS, POWER_UP_ORDER } from '../data/constants';
 import { PowerUpId, PowerUpInventory } from '../types/game';
 import { AD_GEMS_REWARD, adGemsLeftToday, useAdState } from '../utils/adsBridge';
 import { isPowerUpUnlocked } from '../utils/powerUpManager';
-import { GemIcon, LockIcon, PowerUpIcon } from './Icons';
+import { powerUpRefillPrice } from '../data/economy';
+import { GemIcon, GoldCoinIcon, LockIcon, PowerUpIcon } from './Icons';
+import { WalletPill } from './WalletPill';
 
 interface PowerUpModalProps {
   open: boolean;
   inventory: PowerUpInventory;
   gems: number;
+  gold: number;
   playerLevel: number;
   onRefill: (id: PowerUpId) => void;
   onWatchAdForGems: () => void;
@@ -20,6 +23,7 @@ export const PowerUpModal: React.FC<PowerUpModalProps> = ({
   open,
   inventory,
   gems,
+  gold,
   playerLevel,
   onRefill,
   onWatchAdForGems,
@@ -46,10 +50,7 @@ export const PowerUpModal: React.FC<PowerUpModalProps> = ({
               Optional tactical tools · Stored on this device
             </p>
           </div>
-          <div className="gem">
-            <GemIcon />
-            <b>{gems.toLocaleString('en-US')}</b>
-          </div>
+          <WalletPill gold={gold} gems={gems} />
         </div>
 
         <div className="pu-inv-list">
@@ -58,7 +59,8 @@ export const PowerUpModal: React.FC<PowerUpModalProps> = ({
             const count = Math.max(0, inventory[id] || 0);
             const unlocked = isPowerUpUnlocked(id, playerLevel);
             const isFull = count >= def.maxQty;
-            const canAfford = gems >= def.refillCost;
+            const price = powerUpRefillPrice(id);
+            const canAfford = gold >= price.amount;
 
             return (
               <div
@@ -95,8 +97,8 @@ export const PowerUpModal: React.FC<PowerUpModalProps> = ({
                       onRefill(id);
                     }}
                   >
-                    +1 · {def.refillCost}
-                    <GemIcon />
+                    +1 · {price.amount}
+                    <GoldCoinIcon />
                   </button>
                 )}
               </div>

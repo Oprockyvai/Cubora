@@ -6,6 +6,7 @@ import {
   normalizeOrientationTilt,
   stepDustParticles,
 } from '../utils/dustParticles';
+import { getQualityProfile } from '../utils/quality';
 
 interface HomeDustOverlayProps {
   visible: boolean;
@@ -29,7 +30,9 @@ export const HomeDustOverlay: React.FC<HomeDustOverlayProps> = ({
     let width = containerEl.clientWidth || window.innerWidth || 390;
     let height = containerEl.clientHeight || window.innerHeight || 844;
 
-    const particles = createDustParticles(38, width, height);
+    const dustCount = getQualityProfile().dustCount;
+    if (dustCount <= 0) return;
+    const particles = createDustParticles(dustCount, width, height);
 
     const layer = svg
       .selectAll<SVGGElement, null>('g.dust-layer')

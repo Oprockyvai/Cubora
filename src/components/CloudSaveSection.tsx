@@ -1,4 +1,5 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { TickIcon } from './Icons';
 import {
   CloudError,
   CloudSummary,
@@ -11,7 +12,7 @@ import {
   refreshQuark,
   summarizeLocal,
   syncNow,
-  useCloudCopy,
+  applyCloudCopy,
   useCloudStatus,
 } from '../utils/cloudSync';
 
@@ -220,7 +221,7 @@ export default function CloudSaveSection({ onInteract }: Props) {
               className="btn2 show btn-outline"
               id="cloudUseCloud"
               disabled={busy}
-              onClick={() => run(() => useCloudCopy())}
+              onClick={() => run(() => applyCloudCopy())}
             >
               Use cloud progress
               <small>{describe(st.remoteSummary)}</small>
@@ -355,7 +356,10 @@ export default function CloudSaveSection({ onInteract }: Props) {
             {st.connected && !st.conflict && st.quarkLinked && (
               <div className="rw">
                 <div>
-                  <b>Connected to QUARK ✓</b>
+                  <b>
+                    Connected to QUARK
+                    <TickIcon className="ic-inline" />
+                  </b>
                   <small>Your level progress is reported to your QUARK account.</small>
                 </div>
               </div>
