@@ -17,6 +17,11 @@ dependencies:
   # Ads: AdMob is the primary SDK; Unity Ads runs inside AdMob mediation.
   google_mobile_ads: ^9.2.0
   gma_mediation_unity: ^1.11.1
+  # Google Play Billing (resolved by pub for the installed Flutter SDK; commit pubspec.lock after `flutter pub get`).
+  in_app_purchase: ^3.2.0
+  in_app_purchase_android: ">=0.3.6 <1.0.0"
+  shared_preferences: ^2.3.0
+  url_launcher: ^6.3.0
 
 dev_dependencies:
   flutter_test:

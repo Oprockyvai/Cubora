@@ -27,7 +27,7 @@ workflows:
       - name: Install Node dependencies & run verification tests
         script: |
           npm install --no-audit --no-fund
-          npx --yes tsx --test src/utils/*.test.ts
+          npx --yes tsx --test src/utils/*.test.ts src/utils/modifiers/*.test.ts
           npm run lint
           npm run build
       - name: Build offline WebView game bundle (assets/game/index.html)
@@ -54,6 +54,9 @@ workflows:
       - name: Build Debug APK, Release APK and Play Store AAB
         script: |
           ADS_DEFINES="--dart-define=ADS_TEST=$ADS_TEST --dart-define=ADS_CHILD_DIRECTED=$ADS_CHILD_DIRECTED"
+          # Purchase verification backend (HTTPS). Empty = release builds sell nothing; see PLAY_BILLING_SETUP.md.
+          BILLING_VERIFY_URL="${BILLING_VERIFY_URL:-}"
+          ADS_DEFINES="$ADS_DEFINES --dart-define=BILLING_VERIFY_URL=$BILLING_VERIFY_URL"
           flutter build apk --debug $ADS_DEFINES
           flutter build apk --release $ADS_DEFINES
           flutter build appbundle --release $ADS_DEFINES
@@ -89,7 +92,7 @@ workflows:
       - name: Install Node dependencies & run verification tests
         script: |
           npm install --no-audit --no-fund
-          npx --yes tsx --test src/utils/*.test.ts
+          npx --yes tsx --test src/utils/*.test.ts src/utils/modifiers/*.test.ts
           npm run lint
           npm run build
       - name: Build offline WebView game bundle (assets/game/index.html)
@@ -112,6 +115,9 @@ workflows:
       - name: Build signed Release AAB and APK
         script: |
           ADS_DEFINES="--dart-define=ADS_TEST=$ADS_TEST --dart-define=ADS_CHILD_DIRECTED=$ADS_CHILD_DIRECTED"
+          # Purchase verification backend (HTTPS). Empty = release builds sell nothing; see PLAY_BILLING_SETUP.md.
+          BILLING_VERIFY_URL="${BILLING_VERIFY_URL:-}"
+          ADS_DEFINES="$ADS_DEFINES --dart-define=BILLING_VERIFY_URL=$BILLING_VERIFY_URL"
           # Play needs a strictly increasing versionCode for every upload.
           flutter build appbundle --release --build-number=$BUILD_NUMBER $ADS_DEFINES
           flutter build apk --release --build-number=$BUILD_NUMBER $ADS_DEFINES
