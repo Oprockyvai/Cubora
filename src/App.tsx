@@ -1,8 +1,9 @@
 import { memo, useCallback, useEffect, useRef, useState } from 'react';
 import { BackgroundCanvas, fxPool } from './components/BackgroundCanvas';
+import { PerfMeter } from './components/PerfMeter';
 import { GameBoardView } from './components/GameBoardView';
 import { HomeScreen } from './components/HomeScreen';
-import { GemIcon, SharedSvgDefs } from './components/Icons';
+import { GemIcon, GoldCoinIcon, SharedSvgDefs } from './components/Icons';
 import { LevelMap } from './components/LevelMap';
 import { Modals } from './components/Modals';
 import { memoStable } from './components/memoStable';
@@ -27,10 +28,8 @@ import {
 import { TutorialModal } from './components/TutorialModal';
 import { ActiveStreakFlare } from './components/WinStreakOverlay';
 import {
-  DAILY_REWARDS,
   DEFAULT_COLORS,
   GRID_SIZE,
-  LIFE_GEM_COST,
   LIFE_REGEN_MS,
   MAX_LIVES,
   POWER_UP_DEFS,
@@ -68,6 +67,32 @@ import {
   isGoalMet,
   makeLevel,
 } from './utils/levelLogic';
+import { getLevelCrates, getLevelFrozen } from './data/levelConfig';
+import { findClearedCells } from './utils/lineClear';
+import {
+  achievementReward,
+  comboBonusBundle,
+  cosmeticPrice,
+  dailyLoginReward,
+  formatBundle,
+  formatPrice,
+  isEndlessAchievementId,
+  legacyToBundle,
+  levelWinRewards,
+  lifePrice,
+  revivePrice,
+  streakBonusBundle,
+} from './data/economy';
+import { earn, earnBundle, spend } from './utils/wallet';
+import { installBillingBridge, useBilling, vipActive } from './utils/billingBridge';
+import { applyRefund, applyVerifiedPurchase, claimVipDaily } from './utils/purchases';
+import { getStoreProduct } from './data/products';
+import { placeFrozen, thawFrozenCells } from './utils/modifiers/frozen';
+import {
+  applyLineClearToCrates,
+  isCollectibleItem,
+  placeCrates,
+} from './utils/modifiers/crates';
 import {
   applyBoomAt,
   applyColorBlastAt,
@@ -76,7 +101,7 @@ import {
   consumePowerUpStock,
   createUndoSnapshot,
   findBestHintPlacement,
-  refillPowerUpWithGems,
+  refillPowerUp,
   refreshTrayPieces,
 } from './utils/powerUpManager';
 import {
@@ -88,6 +113,7 @@ import {
   grantPlayerXp,
   recordMatchHistory,
   selectOrUnlockEffect,
+  payForCosmetic,
   selectOrUnlockSkin,
   selectOrUnlockSoundPack,
 } from './utils/progressionManager';
@@ -193,6 +219,7 @@ export function App() {
   const runStartTimeRef = useRef<number>(Date.now());
   const runXpEarnedRef = useRef<number>(0);
   const runGemsEarnedRef = useRef<number>(0);
+  const runGoldEarnedRef = useRef<number>(0);
   const rewardedMoveTokensRef = useRef<Set<string>>(new Set());
 
   // Board FX state
@@ -232,8 +259,9 @@ export function App() {
     movesLeft: 0,
     lbRank: 0,
     winStreak: 0,
-    streakBonusGems: 0,
-    starGems: 0,
+    streakBonusGold: 0,
+    levelGold: 0,
+    levelGems: 0,
   });
   const [failState, setFailState] = useState({
     open: false,
@@ -667,6 +695,7 @@ export function App() {
       runStartTimeRef.current = Date.now();
       runXpEarnedRef.current = 0;
       runGemsEarnedRef.current = 0;
+      runGoldEarnedRef.current = 0;
       rewardedMoveTokensRef.current = new Set();
 
       // Lives only gate Level mode; Classic and Timer are always playable.
@@ -704,6 +733,8 @@ export function App() {
         for (let k = 0; k < nextLv.pre; k++) {
           freshBoard[(Math.random() * 64) | 0] = (Math.random() * 6) | 0;
         }
+        placeCrates(freshBoard, freshItems, getLevelCrates(nextLv.n));
+        placeFrozen(freshBoard, freshItems, getLevelFrozen(nextLv.n));
         if (nextLv.type === 'item') {
           let placed = 0;
           let tries = 0;
@@ -783,6 +814,7 @@ export function App() {
     runStartTimeRef.current = Date.now() - snap.durationSec * 1000;
     runXpEarnedRef.current = 0;
     runGemsEarnedRef.current = 0;
+      runGoldEarnedRef.current = 0;
     rewardedMoveTokensRef.current = new Set();
 
     setMode(snap.mode);
@@ -862,6 +894,7 @@ export function App() {
             powerUpsUsed: powerUpsUsedInRunRef.current,
             xpEarned: runXpEarnedRef.current + XP_CONFIG.gameCompletedBonusXp,
             gemsEarned: runGemsEarnedRef.current,
+            goldEarned: runGoldEarnedRef.current,
             won: false,
             durationSec,
           }),
@@ -1096,28 +1129,30 @@ export function App() {
         prevStreak,
         streakOutcome.nextStreak
       );
-      const starGems = stars === 3 && prevStars < 3 ? 2 : 0;
-      const totalWinGems = starGems + streakOutcome.bonusGems;
+      const levelRewards = levelWinRewards({ levelNum: wonLv.n, stars, prevStars });
+      const streakReward = streakBonusBundle(streakOutcome.bonusGems);
       const durationSec = Math.max(1, Math.round((Date.now() - runStartTimeRef.current) / 1000));
 
-      if (starGems > 0) {
-        showGemToast(`+${starGems} gems (3★)`);
+      if (levelRewards.gold > 0 || levelRewards.gems > 0) {
+        showGemToast(
+          levelRewards.gems > 0
+            ? `+${levelRewards.gold} Gold · +${levelRewards.gems} Gems`
+            : `+${levelRewards.gold} Gold`
+        );
       }
-      if (streakOutcome.bonusGems > 0) {
+      if (streakReward.gold > 0) {
         window.setTimeout(
           () => {
-            showGemToast(
-              `+${streakOutcome.bonusGems} gems · ×${streakOutcome.nextStreak} Streak`
-            );
+            showGemToast(`+${streakReward.gold} Gold · ×${streakOutcome.nextStreak} Streak`);
           },
-          starGems > 0 ? 180 : 0
+          levelRewards.gold > 0 ? 180 : 0
         );
       }
 
       let rank = 0;
       setCb((prev) => {
         const res = advanceWinStreak(prev.winStreak || 0, prev.bestWinStreak || 0);
-        const addedWinGems = starGems + res.bonusGems;
+        const winStreakGold = streakBonusBundle(res.bonusGems).gold;
         const freshMissions = ensureFreshDailyMissions(prev.missions, getTodayKey());
         const misRes = applyMissionProgressEvent(freshMissions, {
           gameCompleted: 1,
@@ -1126,7 +1161,6 @@ export function App() {
         });
         let nextCb: SaveState = {
           ...prev,
-          gems: prev.gems + addedWinGems,
           winStreak: res.nextStreak,
           bestWinStreak: res.nextBest,
           missions: misRes.missions,
@@ -1137,7 +1171,6 @@ export function App() {
             sum: prev.st.sum + finalScore,
             best: Math.max(prev.st.best, finalScore),
             perfect: prev.st.perfect + (stars === 3 ? 1 : 0),
-            coinsEarned: (prev.st.coinsEarned || 0) + addedWinGems,
             longestCombo: Math.max(prev.st.longestCombo || 0, runMaxComboRef.current),
           },
           history: recordMatchHistory(prev.history || [], {
@@ -1150,11 +1183,19 @@ export function App() {
             maxCombo: runMaxComboRef.current,
             powerUpsUsed: powerUpsUsedInRunRef.current,
             xpEarned: runXpEarnedRef.current + XP_CONFIG.levelWinBonusXp,
-            gemsEarned: runGemsEarnedRef.current + addedWinGems,
+            gemsEarned: runGemsEarnedRef.current + levelRewards.gems,
+            goldEarned: runGoldEarnedRef.current + levelRewards.gold + winStreakGold,
             won: true,
             durationSec,
           }),
         };
+        nextCb = earnBundle(
+          nextCb,
+          levelRewards,
+          `level:${wonLv.n}`,
+          `lvl:${wonLv.n}:${prevStars}>${stars}`
+        );
+        nextCb = earnBundle(nextCb, { gold: winStreakGold, gems: 0 }, `streak:${res.nextStreak}`);
         const xpRes = grantPlayerXp(nextCb, XP_CONFIG.levelWinBonusXp);
         nextCb = xpRes.nextCb;
         const lbRes = addLeaderboardEntry(nextCb, 'level', finalScore, {
@@ -1212,11 +1253,11 @@ export function App() {
           movesLeft,
           lbRank: rank,
           winStreak: streakOutcome.nextStreak,
-          streakBonusGems: streakOutcome.bonusGems,
-          starGems,
+          streakBonusGold: streakReward.gold,
+          levelGold: levelRewards.gold,
+          levelGems: levelRewards.gems,
         });
       }, winModalDelay);
-      void totalWinGems;
     },
     [addLeaderboardEntry, checkAchievements, eraseResumeSnapshot, scheduleTimeout, showGemToast]
   );
@@ -1274,39 +1315,17 @@ export function App() {
       nextPieces[slotIdx] = null;
 
       // Detect full rows and columns
-      const clearedSet = new Set<number>();
-      let lines = 0;
-      for (let r = 0; r < GRID_SIZE; r++) {
-        let full = true;
-        for (let c = 0; c < GRID_SIZE; c++) {
-          if (nextBoard[r * GRID_SIZE + c] < 0) {
-            full = false;
-            break;
-          }
-        }
-        if (full) {
-          lines++;
-          for (let c = 0; c < GRID_SIZE; c++) clearedSet.add(r * GRID_SIZE + c);
-        }
-      }
-      for (let c = 0; c < GRID_SIZE; c++) {
-        let full = true;
-        for (let r = 0; r < GRID_SIZE; r++) {
-          if (nextBoard[r * GRID_SIZE + c] < 0) {
-            full = false;
-            break;
-          }
-        }
-        if (full) {
-          lines++;
-          for (let r = 0; r < GRID_SIZE; r++) clearedSet.add(r * GRID_SIZE + c);
-        }
-      }
+      const { clearedSet, lines } = findClearedCells(nextBoard);
+
+      // Crates take one hit per cleared line; survivors stay on the board
+      applyLineClearToCrates(clearedSet, nextItems);
+      // Ice next to a cleared cell melts back to an ordinary empty cell
+      thawFrozenCells(nextBoard, clearedSet);
 
       // Collect cleared items before erasing
       const collectedItems: Record<number, number> = {};
       clearedSet.forEach((i) => {
-        if (nextItems[i]) {
+        if (isCollectibleItem(nextItems[i])) {
           collectedItems[nextItems[i]] = (collectedItems[nextItems[i]] || 0) + 1;
         }
       });
@@ -1346,8 +1365,9 @@ export function App() {
             comboEval.bonusXp
           : 0;
 
-        if (comboEval.bonusGems > 0) {
-          showGemToast(`+${comboEval.bonusGems} gems (${comboEval.multiplierLabel})`);
+        const comboGold = comboBonusBundle(comboEval.bonusGems).gold;
+        if (comboGold > 0) {
+          showGemToast(`+${comboGold} Gold (${comboEval.multiplierLabel})`);
         }
         if (nextStreak >= 2 && lines > 0) {
           audioEngine.sfx('combo', nextStreak);
@@ -1367,7 +1387,6 @@ export function App() {
 
           let nextCb: SaveState = {
             ...prev,
-            gems: prev.gems + comboEval.bonusGems,
             missions: misRes.missions,
             st: {
               ...prev.st,
@@ -1375,26 +1394,26 @@ export function App() {
               streak: Math.max(prev.st.streak, nextStreak),
               longestCombo: Math.max(prev.st.longestCombo || 0, nextStreak),
               items: prev.st.items + collectedCount,
-              coinsEarned: (prev.st.coinsEarned || 0) + comboEval.bonusGems,
             },
           };
+          nextCb = earn(nextCb, 'gold', comboGold, 'combo');
 
           const msRes = evaluateScoreMilestones(nextCb, finalScore);
           if (msRes.newlyReached.length > 0) {
             nextCb = msRes.nextCb;
-            const totalMsGems = msRes.newlyReached.reduce(
-              (acc, m) => acc + m.rewardGems,
+            const totalMsGold = msRes.newlyReached.reduce(
+              (acc, m) => acc + legacyToBundle(m.rewardGems).gold,
               0
             );
-            runGemsEarnedRef.current += totalMsGems;
+            runGoldEarnedRef.current += totalMsGold;
             audioEngine.sfx('reward');
-            showGemToast(`Milestone +${totalMsGems}G · ${msRes.newlyReached[0].title}`);
+            showGemToast(`Milestone +${totalMsGold} Gold · ${msRes.newlyReached[0].title}`);
           }
 
           const xpRes = grantPlayerXp(nextCb, stepXp);
           nextCb = xpRes.nextCb;
           runXpEarnedRef.current += xpRes.xpAdded;
-          runGemsEarnedRef.current += comboEval.bonusGems;
+          runGoldEarnedRef.current += comboGold;
 
           if (xpRes.leveledUpTo) {
             audioEngine.sfx('levelup');
@@ -1402,7 +1421,7 @@ export function App() {
             showGemToast(`Rank Level ${xpRes.leveledUpTo}!`);
           }
 
-          return lines > 0 || comboEval.bonusGems > 0 || msRes.newlyReached.length > 0
+          return lines > 0 || comboGold > 0 || msRes.newlyReached.length > 0
             ? checkAchievements(nextCb, progRef.current)
             : nextCb;
         });
@@ -1549,7 +1568,7 @@ export function App() {
             const gRect = targetEl?.getBoundingClientRect() || bRect;
             let k = 0;
             clearedSet.forEach((i) => {
-              if (!nextItems[i]) return;
+              if (!isCollectibleItem(nextItems[i])) return;
               const x = bRect.left + ((i % GRID_SIZE) + 0.5) * cs - 20;
               const y = bRect.top + (Math.floor(i / GRID_SIZE) + 0.5) * cs - 20;
               const dx = gRect.left + gRect.width / 2 - 20 - x;
@@ -1897,12 +1916,11 @@ export function App() {
 
   const handleRefillPowerUp = useCallback(
     (id: PowerUpId) => {
-      const cur = cbRef.current;
-      const res = refillPowerUpWithGems(cur.powerUps, cur.gems, id, cur.playerLevel);
+      const res = refillPowerUp(cbRef.current, id);
       if (!res.ok) {
         audioEngine.sfx('invalid');
-        if (res.reason === 'insufficient_gems') {
-          showGemToast(`Need ${POWER_UP_DEFS[id].refillCost} gems`);
+        if (res.reason === 'insufficient_funds') {
+          showGemToast(`Need ${formatPrice(res.price)}`);
         } else if (res.reason === 'full') {
           showGemToast(`${POWER_UP_DEFS[id].name} bag is full`);
         } else if (res.reason === 'locked') {
@@ -1911,22 +1929,24 @@ export function App() {
         return;
       }
       audioEngine.sfx('reward');
-      setCb((prev) => ({
-        ...prev,
-        gems: res.gems,
-        powerUps: res.inventory,
-      }));
+      setCb((prev) => {
+        const r = refillPowerUp(prev, id);
+        return r.ok ? r.nextCb : prev;
+      });
       showGemToast(`+1 ${POWER_UP_DEFS[id].name}`);
     },
     [showGemToast]
   );
 
-  const handleContinueWithGems = useCallback((): boolean => {
-    if (cbRef.current.gems < 10) {
-      showGemToast('Need 10 gems');
+  const handleContinueWithGold = useCallback((): boolean => {
+    if (!spend(cbRef.current, revivePrice(), 'revive').ok) {
+      showGemToast(`Need ${formatPrice(revivePrice())}`);
       return false;
     }
-    setCb((prev) => ({ ...prev, gems: prev.gems - 10 }));
+    setCb((prev) => {
+      const r = spend(prev, revivePrice(), 'revive');
+      return r.ok ? r.cb : prev;
+    });
     setFailState((prev) => ({ ...prev, open: false }));
     setRevived(true);
     reviveBoard(
@@ -1937,18 +1957,21 @@ export function App() {
     return true;
   }, [reviveBoard, showGemToast]);
 
-  // Buy one life with gems (Level mode only needs them).
+  // Buy one life with Gold (Level mode only needs them).
   const handleBuyLife = useCallback(() => {
     const cur = livesRef.current;
     if (cur.n >= MAX_LIVES) {
       showGemToast('Lives are full');
       return;
     }
-    if (cbRef.current.gems < LIFE_GEM_COST) {
-      showGemToast(`Need ${LIFE_GEM_COST} gems`);
+    if (!spend(cbRef.current, lifePrice(), 'life').ok) {
+      showGemToast(`Need ${formatPrice(lifePrice())}`);
       return;
     }
-    setCb((prev) => ({ ...prev, gems: Math.max(0, prev.gems - LIFE_GEM_COST) }));
+    setCb((prev) => {
+      const r = spend(prev, lifePrice(), 'life');
+      return r.ok ? r.cb : prev;
+    });
     const nextN = cur.n + 1;
     const updated = { n: nextN, t: nextN >= MAX_LIVES ? 0 : cur.t || Date.now() };
     livesRef.current = updated;
@@ -1960,7 +1983,7 @@ export function App() {
 
   const adBusyRef = useRef(false);
 
-  // Rewarded ad instead of 10 gems: same revive, granted only if the ad was completed.
+  // Rewarded ad instead of paying Gold: same revive, granted only if the ad was completed.
   const handleContinueWithAd = useCallback(async (): Promise<void> => {
     if (adBusyRef.current) return;
     adBusyRef.current = true;
@@ -1998,7 +2021,7 @@ export function App() {
       }
       consumeAdGemsToday();
       audioEngine.sfx('reward');
-      setCb((prev) => ({ ...prev, gems: prev.gems + AD_GEMS_REWARD }));
+      setCb((prev) => earn(prev, 'gems', AD_GEMS_REWARD, 'ad:gems'));
       showGemToast(`+${AD_GEMS_REWARD} Gems`);
     } finally {
       adBusyRef.current = false;
@@ -2035,6 +2058,54 @@ export function App() {
   }, [showGemToast]);
 
   useEffect(() => installAdsBridge(), []);
+
+  // Google Play Billing (native layer verifies; this page applies each verified grant once).
+  const billing = useBilling();
+  const billingRef = useRef(billing);
+  billingRef.current = billing;
+  useEffect(
+    () =>
+      installBillingBridge({
+        onGrant: (key, productId) => {
+          const res = applyVerifiedPurchase(cbRef.current, productId, key);
+          if (res.applied) {
+            cbRef.current = res.cb;
+            // Persist BEFORE the native layer is told to consume/complete the purchase.
+            saveGameState(res.cb);
+            setCb(res.cb);
+            audioEngine.sfx('reward');
+            const def = getStoreProduct(productId);
+            showGemToast(def?.grants ? `+${formatBundle(def.grants)}` : `${def?.title ?? 'Purchase'} ready`);
+            return true;
+          }
+          return res.reason === 'duplicate';
+        },
+        onRevoke: (key) => {
+          const res = applyRefund(cbRef.current, key);
+          if (!res.changed) return;
+          cbRef.current = res.cb;
+          saveGameState(res.cb);
+          setCb(res.cb);
+          showGemToast('A purchase was refunded');
+        },
+      }),
+    [showGemToast]
+  );
+
+  const handleClaimVip = useCallback(() => {
+    const today = getTodayKey();
+    const res = claimVipDaily(cbRef.current, vipActive(billingRef.current), today);
+    if (!res.claimed) {
+      showGemToast(res.reason === 'not_vip' ? 'VIP is not active' : 'Already claimed today');
+      return;
+    }
+    audioEngine.sfx('reward');
+    showGemToast(`+${res.gold} Gold (VIP)`);
+    setCb((prev) => {
+      const r = claimVipDaily(prev, vipActive(billingRef.current), today);
+      return r.claimed ? r.cb : prev;
+    });
+  }, [showGemToast]);
 
   // Optional cloud save (inactive unless the build has VITE_CLOUD_API and the player opted in).
   useEffect(() => {
@@ -2109,6 +2180,7 @@ export function App() {
             powerUpsUsed: powerUpsUsedInRunRef.current,
             xpEarned: runXpEarnedRef.current + XP_CONFIG.gameCompletedBonusXp,
             gemsEarned: runGemsEarnedRef.current,
+            goldEarned: runGoldEarnedRef.current,
             won: false,
             durationSec,
           }),
@@ -2374,23 +2446,24 @@ export function App() {
   const handleClaimDaily = () => {
     const state = getDailyRewardState(cb.daily);
     if (!state.canClaim) return;
-    const reward = DAILY_REWARDS[state.idx];
+    const reward = dailyLoginReward(state.idx);
     audioEngine.sfx('reward');
     fxPool.spawnConfetti();
-    showGemToast(`+${reward} gems`);
+    showGemToast(
+      reward.gems > 0
+        ? `+${reward.gold} Gold · +${reward.gems} Gems`
+        : `+${reward.gold} Gold`
+    );
 
     setCb((prev) => {
+      const today = getTodayKey();
       const nextStreak = state.idx === 0 ? 1 : prev.daily.streak + 1;
-      const nextCb: SaveState = {
+      let nextCb: SaveState = {
         ...prev,
-        gems: prev.gems + reward,
-        daily: { last: getTodayKey(), streak: nextStreak },
-        st: {
-          ...prev.st,
-          claims: prev.st.claims + 1,
-          coinsEarned: (prev.st.coinsEarned || 0) + reward,
-        },
+        daily: { last: today, streak: nextStreak },
+        st: { ...prev.st, claims: prev.st.claims + 1 },
       };
+      nextCb = earnBundle(nextCb, reward, `daily:${today}`, `daily:${today}`);
       return checkAchievements(nextCb, progRef.current);
     });
   };
@@ -2399,16 +2472,19 @@ export function App() {
     const theme = THEMES.find((t) => t.id === themeId);
     if (!theme) return;
     if (!cb.unl.includes(themeId)) {
-      if (cb.gems < theme.cost) {
+      const paid = payForCosmetic(cbRef.current, 'theme', themeId, theme.cost);
+      if (!paid.ok) {
         audioEngine.sfx('invalid');
-        showGemToast('Not enough gems');
+        const price = cosmeticPrice('theme', themeId, theme.cost);
+        showGemToast(price ? `Need ${formatPrice(price)}` : 'Not enough funds');
         return;
       }
       audioEngine.sfx('reward');
       setCb((prev) => {
+        const r = payForCosmetic(prev, 'theme', themeId, theme.cost);
+        if (!r.ok) return prev;
         const nextCb: SaveState = {
-          ...prev,
-          gems: prev.gems - theme.cost,
+          ...r.cb,
           unl: [...prev.unl, themeId],
           theme: themeId,
         };
@@ -2426,11 +2502,14 @@ export function App() {
       showGemToast(
         res.reason === 'locked'
           ? 'Raise Rank Level to unlock'
-          : 'Not enough gems'
+          : res.price
+            ? `Need ${formatPrice(res.price)}`
+            : 'Not enough funds'
       );
       return;
     }
-    const unlockedNew = res.nextCb.gems !== cbRef.current.gems;
+    const unlockedNew =
+      res.nextCb.gold !== cbRef.current.gold || res.nextCb.gems !== cbRef.current.gems;
     audioEngine.sfx(unlockedNew ? 'reward' : 'ui');
     setCb(res.nextCb);
   };
@@ -2442,11 +2521,14 @@ export function App() {
       showGemToast(
         res.reason === 'locked'
           ? 'Raise Rank Level to unlock'
-          : 'Not enough gems'
+          : res.price
+            ? `Need ${formatPrice(res.price)}`
+            : 'Not enough funds'
       );
       return;
     }
-    const unlockedNew = res.nextCb.gems !== cbRef.current.gems;
+    const unlockedNew =
+      res.nextCb.gold !== cbRef.current.gold || res.nextCb.gems !== cbRef.current.gems;
     audioEngine.sfx(unlockedNew ? 'reward' : 'ui');
     setCb(res.nextCb);
   };
@@ -2458,11 +2540,14 @@ export function App() {
       showGemToast(
         res.reason === 'locked'
           ? 'Raise Rank Level to unlock'
-          : 'Not enough gems'
+          : res.price
+            ? `Need ${formatPrice(res.price)}`
+            : 'Not enough funds'
       );
       return;
     }
-    const unlockedNew = res.nextCb.gems !== cbRef.current.gems;
+    const unlockedNew =
+      res.nextCb.gold !== cbRef.current.gold || res.nextCb.gems !== cbRef.current.gems;
     audioEngine.sfx(unlockedNew ? 'reward' : 'ui');
     setCb(res.nextCb);
   };
@@ -2475,7 +2560,7 @@ export function App() {
     }
     audioEngine.sfx('reward');
     fxPool.spawnConfetti();
-    showGemToast(`+${res.rewardGems} gems · +${res.rewardXp} XP`);
+    showGemToast(`+${res.reward.gold} Gold · +${res.rewardXp} XP`);
     if (res.leveledUpTo) {
       audioEngine.sfx('levelup');
       window.setTimeout(() => showGemToast(`Rank Level ${res.leveledUpTo}!`), 220);
@@ -2504,6 +2589,7 @@ export function App() {
     <>
       <SharedSvgDefsM />
       <BackgroundCanvas />
+      <PerfMeter />
 
       <GameBoardViewM
         board={board}
@@ -2627,6 +2713,7 @@ export function App() {
         onSelectSoundPack={handleSelectSoundPack}
         onPreviewSoundPack={(packId) => audioEngine.previewSoundPack(packId)}
         onClaimMission={handleClaimMission}
+        onClaimVip={handleClaimVip}
         onOpenDailyModal={() => setShowDaily(true)}
         onOpenAchievementDetail={(ach) => setSelectedAchievement(ach)}
         onOpenHistoryDetail={(entry) => setSelectedHistory(entry)}
@@ -2637,6 +2724,7 @@ export function App() {
         open={showPowerUpModal}
         inventory={cb.powerUps}
         gems={cb.gems}
+        gold={cb.gold}
         playerLevel={cb.playerLevel || 1}
         onRefill={handleRefillPowerUp}
         onWatchAdForGems={handleWatchAdForGems}
@@ -2714,7 +2802,7 @@ export function App() {
         onNextLevel={() => startNewGame('level', (lv?.n || prog.u) + 1)}
         onWinToMap={openMap}
         failState={failState}
-        onContinueWithGems={handleContinueWithGems}
+        onContinueWithGold={handleContinueWithGold}
         onContinueWithAd={handleContinueWithAd}
         onGiveUp={handleGiveUp}
         showHeartBreak={showHeartBreak}
@@ -2769,15 +2857,8 @@ export function App() {
             <b>{t.ach.title}</b>
           </div>
           <span className="gc">
-            <svg viewBox="0 0 24 24">
-              <path
-                d="M12 2.5l8 7.2L12 21.5 4 9.7z"
-                fill="url(#gmF)"
-                stroke="rgba(255,255,255,.7)"
-                strokeWidth="1"
-              />
-            </svg>
-            +{t.ach.rewardGems}
+            <GoldCoinIcon />
+            +{achievementReward(t.ach.rewardGems, isEndlessAchievementId(t.ach.id)).gold}
           </span>
         </div>
       ))}
@@ -2790,7 +2871,7 @@ export function App() {
               className={`gtoast${t.exiting ? ' exiting' : ''}`}
               data-state={t.exiting ? 'exiting' : 'entering'}
             >
-              <GemIcon className="gtoast-ic" />
+              {/\bGold\b/.test(t.text) ? <GoldCoinIcon className="gtoast-ic" /> : <GemIcon className="gtoast-ic" />}
               <span>{t.text}</span>
             </div>
           ))}
