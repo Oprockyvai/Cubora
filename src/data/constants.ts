@@ -18,7 +18,6 @@ export const GRID_SIZE = 8;
 export const MAX_LIVES = 5;
 export const LIFE_REGEN_MS = 15 * 60 * 1000;
 /** Gems to buy one life (a bit above the 10-gem revive). Lives only apply to Level mode. */
-export const LIFE_GEM_COST = 20;
 
 export const SHAPES: CellCoord[][] = [
   [[0, 0]],
@@ -353,7 +352,6 @@ export const SCORE_MILESTONES: ScoreMilestoneDef[] = [
   { score: 10000, title: 'Grand Clash Legend', rewardGems: 50, rewardXp: 180 },
 ];
 
-export const DAILY_REWARDS = [5, 5, 10, 10, 15, 15, 30];
 
 export const LEADERBOARD_TABS: [LeaderboardKey, string][] = [
   ['classic', 'Classic'],
