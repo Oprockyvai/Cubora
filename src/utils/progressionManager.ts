@@ -27,6 +27,18 @@ import {
   resolveEndlessAchievement,
 } from './endlessAchievements';
 import { grantPowerUpStock } from './powerUpManager';
+import {
+  NO_REWARD,
+  achievementReward,
+  cosmeticPrice,
+  isEndlessAchievementId,
+  legacyToBundle,
+  rankUpReward,
+  type Bundle,
+  type CosmeticKind,
+  type Price,
+} from '../data/economy';
+import { earnBundle, spend } from './wallet';
 
 export function xpForNextLevel(level: number): number {
   const safeLv = Math.max(1, Math.floor(level || 1));
@@ -86,7 +98,6 @@ export function grantPlayerXp(cb: SaveState, rawXp: number): GrantXpResult {
 
   let curLevel = Math.max(1, Math.floor(cb.playerLevel || 1));
   let curXp = Math.max(0, Math.floor(cb.xp || 0)) + xpAdded;
-  let gems = cb.gems;
   let powerUps = { ...cb.powerUps };
   const rewards: LevelUpReward[] = [];
 
@@ -94,26 +105,16 @@ export function grantPlayerXp(cb: SaveState, rawXp: number): GrantXpResult {
     curXp -= xpForNextLevel(curLevel);
     curLevel += 1;
     const reward = getLevelUpReward(curLevel);
-    gems += reward.gems;
     if (reward.powerUp) {
       powerUps = grantPowerUpStock(powerUps, reward.powerUp.id, reward.powerUp.qty);
     }
     rewards.push(reward);
   }
 
-  const nextCb: SaveState = {
-    ...cb,
-    xp: curXp,
-    playerLevel: curLevel,
-    gems,
-    st: {
-      ...cb.st,
-      coinsEarned:
-        (cb.st.coinsEarned || 0) +
-        rewards.reduce((acc, r) => acc + r.gems, 0),
-    },
-    powerUps,
-  };
+  let nextCb: SaveState = { ...cb, xp: curXp, playerLevel: curLevel, powerUps };
+  for (const r of rewards) {
+    nextCb = earnBundle(nextCb, rankUpReward(r.level, r.gems), `rank:${r.level}`, `rank:${r.level}`);
+  }
 
   return {
     nextCb,
@@ -281,19 +282,21 @@ export function claimDailyMissionReward(
   ok: boolean;
   reason?: 'not_found' | 'incomplete' | 'already_claimed';
   nextCb: SaveState;
+  /** Legacy reward units of the mission template (see ECONOMY: paid out as Gold). */
   rewardGems: number;
+  reward: Bundle;
   rewardXp: number;
   leveledUpTo: number | null;
 } {
   const targetMission = cb.missions.items.find((m) => m.id === missionId);
   if (!targetMission) {
-    return { ok: false, reason: 'not_found', nextCb: cb, rewardGems: 0, rewardXp: 0, leveledUpTo: null };
+    return { ok: false, reason: 'not_found', nextCb: cb, rewardGems: 0, reward: NO_REWARD, rewardXp: 0, leveledUpTo: null };
   }
   if (targetMission.claimed) {
-    return { ok: false, reason: 'already_claimed', nextCb: cb, rewardGems: 0, rewardXp: 0, leveledUpTo: null };
+    return { ok: false, reason: 'already_claimed', nextCb: cb, rewardGems: 0, reward: NO_REWARD, rewardXp: 0, leveledUpTo: null };
   }
   if (targetMission.progress < targetMission.target) {
-    return { ok: false, reason: 'incomplete', nextCb: cb, rewardGems: 0, rewardXp: 0, leveledUpTo: null };
+    return { ok: false, reason: 'incomplete', nextCb: cb, rewardGems: 0, reward: NO_REWARD, rewardXp: 0, leveledUpTo: null };
   }
 
   const nextMissions: DailyMissionsState = {
@@ -303,22 +306,24 @@ export function claimDailyMissionReward(
     ),
   };
 
-  const withGems: SaveState = {
-    ...cb,
-    gems: cb.gems + targetMission.rewardGems,
-    st: {
-      ...cb.st,
-      coinsEarned: (cb.st.coinsEarned || 0) + targetMission.rewardGems,
+  const reward = legacyToBundle(targetMission.rewardGems);
+  const withReward: SaveState = earnBundle(
+    {
+      ...cb,
+      missions: nextMissions,
+      missionsCompleted: (cb.missionsCompleted || 0) + 1,
     },
-    missions: nextMissions,
-    missionsCompleted: (cb.missionsCompleted || 0) + 1,
-  };
+    reward,
+    `mission:${missionId}`,
+    `mission:${missionId}`
+  );
 
-  const xpRes = grantPlayerXp(withGems, targetMission.rewardXp);
+  const xpRes = grantPlayerXp(withReward, targetMission.rewardXp);
   return {
     ok: true,
     nextCb: xpRes.nextCb,
     rewardGems: targetMission.rewardGems,
+    reward,
     rewardXp: targetMission.rewardXp,
     leveledUpTo: xpRes.leveledUpTo,
   };
@@ -332,50 +337,55 @@ export function claimAchievementReward(
   ok: boolean;
   reason?: 'not_found' | 'locked' | 'already_claimed';
   nextCb: SaveState;
-  gemsAwarded: number;
+  reward: Bundle;
 } {
   const def = ACHIEVEMENTS.find((a) => a.id === achId) ?? resolveEndlessAchievement(achId);
   if (!def) {
-    return { ok: false, reason: 'not_found', nextCb: cb, gemsAwarded: 0 };
+    return { ok: false, reason: 'not_found', nextCb: cb, reward: NO_REWARD };
   }
   const unlocked = !!cb.ach[achId] || def.getProgress(cb, prog) >= def.target;
   if (!unlocked) {
-    return { ok: false, reason: 'locked', nextCb: cb, gemsAwarded: 0 };
+    return { ok: false, reason: 'locked', nextCb: cb, reward: NO_REWARD };
   }
   if (cb.claimedAch?.[achId]) {
-    return { ok: false, reason: 'already_claimed', nextCb: cb, gemsAwarded: 0 };
+    return { ok: false, reason: 'already_claimed', nextCb: cb, reward: NO_REWARD };
   }
 
+  const reward = achievementReward(def.rewardGems, isEndlessAchievementId(achId));
   return {
     ok: true,
-    gemsAwarded: def.rewardGems,
-    nextCb: {
-      ...cb,
-      gems: cb.gems + def.rewardGems,
-      ach: cb.ach[achId] ? cb.ach : { ...cb.ach, [achId]: Date.now() },
-      claimedAch: { ...(cb.claimedAch || {}), [achId]: true },
-      st: {
-        ...cb.st,
-        coinsEarned: (cb.st.coinsEarned || 0) + def.rewardGems,
+    reward,
+    nextCb: earnBundle(
+      {
+        ...cb,
+        ach: cb.ach[achId] ? cb.ach : { ...cb.ach, [achId]: Date.now() },
+        claimedAch: { ...(cb.claimedAch || {}), [achId]: true },
       },
-    },
+      reward,
+      `achievement:${achId}`,
+      `ach:${achId}`
+    ),
   };
 }
 
 export function checkNewlyUnlockedAchievements(
   cb: SaveState,
   prog: LevelProgress
-): { nextCb: SaveState; newlyUnlocked: AchievementDef[]; autoGems: number } {
+): { nextCb: SaveState; newlyUnlocked: AchievementDef[]; autoReward: Bundle } {
   const newlyUnlocked: AchievementDef[] = [];
   const nextAch = { ...cb.ach };
   const nextClaimed = { ...(cb.claimedAch || {}) };
-  let autoGems = 0;
+  let autoReward: Bundle = { ...NO_REWARD };
+  const addReward = (legacy: number, endless: boolean) => {
+    const r = achievementReward(legacy, endless);
+    autoReward = { gold: autoReward.gold + r.gold, gems: autoReward.gems + r.gems };
+  };
 
   for (const a of ACHIEVEMENTS) {
     if (!nextAch[a.id] && a.getProgress(cb, prog) >= a.target) {
       nextAch[a.id] = Date.now();
       nextClaimed[a.id] = true;
-      autoGems += a.rewardGems;
+      addReward(a.rewardGems, false);
       newlyUnlocked.push(a);
     }
   }
@@ -390,28 +400,19 @@ export function checkNewlyUnlockedAchievements(
     for (const a of hits) {
       nextAch[a.id] = Date.now();
       nextClaimed[a.id] = true;
-      autoGems += a.rewardGems;
+      addReward(a.rewardGems, true);
       newlyUnlocked.push(a);
     }
   }
 
   if (newlyUnlocked.length === 0) {
-    return { nextCb: cb, newlyUnlocked: [], autoGems: 0 };
+    return { nextCb: cb, newlyUnlocked: [], autoReward: { ...NO_REWARD } };
   }
 
   return {
-    nextCb: {
-      ...cb,
-      gems: cb.gems + autoGems,
-      ach: nextAch,
-      claimedAch: nextClaimed,
-      st: {
-        ...cb.st,
-        coinsEarned: (cb.st.coinsEarned || 0) + autoGems,
-      },
-    },
+    nextCb: earnBundle({ ...cb, ach: nextAch, claimedAch: nextClaimed }, autoReward, 'achievement:auto'),
     newlyUnlocked,
-    autoGems,
+    autoReward,
   };
 }
 
@@ -427,25 +428,14 @@ export function evaluateScoreMilestones(
     return { nextCb: cb, newlyReached: [] };
   }
 
-  let gems = cb.gems;
   let xp = 0;
+  let updated: SaveState = cb;
   newlyReached.forEach((m) => {
     claimed.add(m.score);
-    gems += m.rewardGems;
     xp += m.rewardXp;
+    updated = earnBundle(updated, legacyToBundle(m.rewardGems), `milestone:${m.score}`, `ms:${m.score}`);
   });
-
-  const updated: SaveState = {
-    ...cb,
-    gems,
-    claimedScoreMilestones: [...claimed].sort((a, b) => a - b),
-    st: {
-      ...cb.st,
-      coinsEarned:
-        (cb.st.coinsEarned || 0) +
-        newlyReached.reduce((s, m) => s + m.rewardGems, 0),
-    },
-  };
+  updated = { ...updated, claimedScoreMilestones: [...claimed].sort((a, b) => a - b) };
   const xpRes = grantPlayerXp(updated, xp);
   return { nextCb: xpRes.nextCb, newlyReached };
 }
@@ -508,10 +498,22 @@ export function recordMatchHistory(
   return [entry, ...history].slice(0, 30);
 }
 
+/** Charges the economy price (Gold or Gems) of a catalogue cosmetic; free items always succeed. */
+export function payForCosmetic(
+  cb: SaveState,
+  kind: CosmeticKind,
+  id: string,
+  legacyCost: number
+): { ok: boolean; cb: SaveState } {
+  const price = cosmeticPrice(kind, id, legacyCost);
+  if (!price) return { ok: true, cb };
+  return spend(cb, price, `${kind}:${id}`);
+}
+
 export function selectOrUnlockSkin(
   cb: SaveState,
   skinId: BlockSkinId
-): { ok: boolean; reason?: 'locked' | 'insufficient_gems'; nextCb: SaveState } {
+): { ok: boolean; reason?: 'locked' | 'insufficient_funds'; price?: Price | null; nextCb: SaveState } {
   const def = BLOCK_SKINS.find((s) => s.id === skinId);
   if (!def) return { ok: false, nextCb: cb };
   if (cb.unlockedSkins.includes(skinId)) {
@@ -520,14 +522,19 @@ export function selectOrUnlockSkin(
   if (cb.playerLevel < def.unlockLevel) {
     return { ok: false, reason: 'locked', nextCb: cb };
   }
-  if (cb.gems < def.costGems) {
-    return { ok: false, reason: 'insufficient_gems', nextCb: cb };
+  const paid = payForCosmetic(cb, 'skin', skinId, def.costGems);
+  if (!paid.ok) {
+    return {
+      ok: false,
+      reason: 'insufficient_funds',
+      price: cosmeticPrice('skin', skinId, def.costGems),
+      nextCb: cb,
+    };
   }
   return {
     ok: true,
     nextCb: {
-      ...cb,
-      gems: cb.gems - def.costGems,
+      ...paid.cb,
       unlockedSkins: [...cb.unlockedSkins, skinId],
       equippedSkin: skinId,
     },
@@ -537,7 +544,7 @@ export function selectOrUnlockSkin(
 export function selectOrUnlockEffect(
   cb: SaveState,
   effectId: BoardEffectId
-): { ok: boolean; reason?: 'locked' | 'insufficient_gems'; nextCb: SaveState } {
+): { ok: boolean; reason?: 'locked' | 'insufficient_funds'; price?: Price | null; nextCb: SaveState } {
   const def = BOARD_EFFECTS.find((e) => e.id === effectId);
   if (!def) return { ok: false, nextCb: cb };
   if (cb.unlockedEffects.includes(effectId)) {
@@ -546,14 +553,19 @@ export function selectOrUnlockEffect(
   if (cb.playerLevel < def.unlockLevel) {
     return { ok: false, reason: 'locked', nextCb: cb };
   }
-  if (cb.gems < def.costGems) {
-    return { ok: false, reason: 'insufficient_gems', nextCb: cb };
+  const paid = payForCosmetic(cb, 'effect', effectId, def.costGems);
+  if (!paid.ok) {
+    return {
+      ok: false,
+      reason: 'insufficient_funds',
+      price: cosmeticPrice('effect', effectId, def.costGems),
+      nextCb: cb,
+    };
   }
   return {
     ok: true,
     nextCb: {
-      ...cb,
-      gems: cb.gems - def.costGems,
+      ...paid.cb,
       unlockedEffects: [...cb.unlockedEffects, effectId],
       equippedEffect: effectId,
     },
@@ -563,7 +575,7 @@ export function selectOrUnlockEffect(
 export function selectOrUnlockSoundPack(
   cb: SaveState,
   packId: SoundPackId
-): { ok: boolean; reason?: 'locked' | 'insufficient_gems'; nextCb: SaveState } {
+): { ok: boolean; reason?: 'locked' | 'insufficient_funds'; price?: Price | null; nextCb: SaveState } {
   const def = SOUND_PACKS.find((s) => s.id === packId);
   if (!def) return { ok: false, nextCb: cb };
   if (cb.unlockedSoundPacks.includes(packId)) {
@@ -572,14 +584,19 @@ export function selectOrUnlockSoundPack(
   if (cb.playerLevel < def.unlockLevel) {
     return { ok: false, reason: 'locked', nextCb: cb };
   }
-  if (cb.gems < def.costGems) {
-    return { ok: false, reason: 'insufficient_gems', nextCb: cb };
+  const paid = payForCosmetic(cb, 'sound', packId, def.costGems);
+  if (!paid.ok) {
+    return {
+      ok: false,
+      reason: 'insufficient_funds',
+      price: cosmeticPrice('sound', packId, def.costGems),
+      nextCb: cb,
+    };
   }
   return {
     ok: true,
     nextCb: {
-      ...cb,
-      gems: cb.gems - def.costGems,
+      ...paid.cb,
       unlockedSoundPacks: [...cb.unlockedSoundPacks, packId],
       equippedSoundPack: packId,
     },

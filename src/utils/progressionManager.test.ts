@@ -19,7 +19,8 @@ test('XP system scales level thresholds cleanly and awards level-up rewards', ()
   assert.equal(res.leveledUpTo, 2);
   assert.equal(res.nextCb.playerLevel, 2);
   assert.equal(res.nextCb.xp, 15);
-  assert.ok(res.nextCb.gems > cb.gems);
+  assert.ok(res.nextCb.gold > cb.gold, 'rank-ups pay Gold');
+  assert.equal(res.nextCb.gems, cb.gems, 'a normal rank-up does not pay Gems');
   assert.equal(res.nextCb.powerUps.colorBlast, cb.powerUps.colorBlast + 1);
 });
 
@@ -71,19 +72,21 @@ test('Score milestones and achievement claims pay once only', () => {
   assert.equal(c2.reason, 'already_claimed');
 });
 
-test('Cosmetic skin unlock enforces playerLevel, gem balance, and equip persistence', () => {
+test('Cosmetic skin unlock enforces playerLevel, Gold balance, and equip persistence', () => {
   const cb = createDefaultSaveState();
   // wooden requires playerLevel 3
-  const locked = selectOrUnlockSkin({ ...cb, gems: 500 }, 'wooden');
+  const locked = selectOrUnlockSkin({ ...cb, gold: 5000 }, 'wooden');
   assert.equal(locked.ok, false);
   assert.equal(locked.reason, 'locked');
 
   const poor = selectOrUnlockSkin(cb, 'gemstone');
   assert.equal(poor.ok, false);
-  assert.equal(poor.reason, 'insufficient_gems');
+  assert.equal(poor.reason, 'insufficient_funds');
 
-  const bought = selectOrUnlockSkin({ ...cb, gems: 100 }, 'gemstone');
+  const bought = selectOrUnlockSkin({ ...cb, gold: 1000 }, 'gemstone');
   assert.equal(bought.ok, true);
+  assert.equal(bought.nextCb.gold, 650, 'gemstone costs 350 Gold');
+  assert.equal(bought.nextCb.gems, cb.gems);
   assert.equal(bought.nextCb.equippedSkin, 'gemstone');
   assert.ok(bought.nextCb.unlockedSkins.includes('gemstone'));
 });

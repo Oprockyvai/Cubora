@@ -12,9 +12,10 @@ import {
   createUndoSnapshot,
   findBestHintPlacement,
   getBoomAreaIndices,
-  refillPowerUpWithGems,
+  refillPowerUp,
   refreshTrayPieces,
 } from './powerUpManager';
+import { createDefaultSaveState } from './storage';
 
 test('Hammer destroys only selected occupied cell and rejects empty/OOB cells', () => {
   const board = Array(64).fill(-1);
@@ -155,12 +156,16 @@ test('Inventory guards reject negative stock, locked power-ups, and insufficient
   assert.equal(emptyAttempt.ok, false);
   assert.equal(emptyAttempt.inventory.boom, 0);
 
-  const poorRefill = refillPowerUpWithGems(first.inventory, 5, 'boom', 1);
+  const base = { ...createDefaultSaveState(), powerUps: first.inventory };
+  const poorRefill = refillPowerUp({ ...base, gold: 50 }, 'boom');
   assert.equal(poorRefill.ok, false);
-  assert.equal(poorRefill.reason, 'insufficient_gems');
+  assert.equal(poorRefill.reason, 'insufficient_funds');
+  assert.equal(poorRefill.nextCb.gold, 50, 'a failed purchase must not charge');
 
-  const richRefill = refillPowerUpWithGems(first.inventory, 50, 'boom', 1);
+  const richRefill = refillPowerUp({ ...base, gold: 500, gems: 7 }, 'boom');
   assert.equal(richRefill.ok, true);
-  assert.equal(richRefill.inventory.boom, 1);
-  assert.equal(richRefill.gems, 28);
+  assert.equal(richRefill.nextCb.powerUps.boom, 1);
+  assert.equal(richRefill.nextCb.gold, 280, 'boom refill costs 220 Gold');
+  assert.equal(richRefill.nextCb.gems, 7, 'boosters never cost Gems');
+  assert.deepEqual(richRefill.price, { currency: 'gold', amount: 220 });
 });

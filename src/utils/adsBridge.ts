@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react';
+import { ECONOMY } from '../data/economy';
 
 /**
  * Bridge to the native ad layer (Flutter shell: AdMob + Unity Ads via mediation).
@@ -32,8 +33,8 @@ type AdWindow = Window & {
 
 const REWARD_TIMEOUT_MS = 10 * 60 * 1000;
 
-export const AD_GEMS_REWARD = 5;
-export const AD_GEMS_DAILY_CAP = 5;
+export const AD_GEMS_REWARD = ECONOMY.ads.gemsPerAd;
+export const AD_GEMS_DAILY_CAP = ECONOMY.ads.gemAdsPerDay;
 const AD_GEMS_STORAGE_KEY = 'cubora.adGems';
 export const AD_LIVES_DAILY_CAP = 3;
 const AD_LIVES_STORAGE_KEY = 'cubora.adLives';

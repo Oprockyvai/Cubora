@@ -8,6 +8,8 @@ import {
   SaveState,
   SoundPackId,
   ThemeId,
+  LedgerEntry,
+  PurchaseRecord,
 } from '../types/game';
 import {
   ACHIEVEMENTS,
@@ -18,6 +20,7 @@ import {
   SOUND_PACKS,
   THEMES,
 } from '../data/constants';
+import { ECONOMY } from '../data/economy';
 import {
   createEmptyUsageStats,
   createStarterInventory,
@@ -46,10 +49,15 @@ export function createDefaultSaveState(): SaveState {
   const today = getTodayKey();
 
   return {
-    v: 2,
+    v: 3,
     name: 'Player',
     av: 0,
     gems: 0,
+    gold: 0,
+    ledger: [],
+    grantKeys: [],
+    purchases: [],
+    vipClaimDay: '',
     xp: 0,
     playerLevel: 1,
     theme: 'aurora',
@@ -82,6 +90,8 @@ export function createDefaultSaveState(): SaveState {
       perfect: 0,
       powerUpsUsed: 0,
       coinsEarned: 0,
+      goldEarned: 0,
+      gemsEarnedTotal: 0,
     },
     powerUps: createStarterInventory(),
     powerUpUsage: createEmptyUsageStats(),
@@ -170,13 +180,52 @@ export function migrateSaveStatePayload(rawObj: unknown, todayKey = getTodayKey(
         .slice(0, 30)
     : [];
 
+  const safeGems = Math.floor(safeNum(o.gems, 0));
+  const legacyVersion = typeof o.v === 'number' ? o.v : 0;
+  const rawLedger: unknown[] = Array.isArray(o.ledger) ? o.ledger : [];
+  const migratedLedger: LedgerEntry[] = rawLedger
+    .filter(
+      (e): e is LedgerEntry =>
+        !!e &&
+        typeof e === 'object' &&
+        typeof (e as LedgerEntry).t === 'number' &&
+        ((e as LedgerEntry).c === 'gold' || (e as LedgerEntry).c === 'gems') &&
+        typeof (e as LedgerEntry).d === 'number' &&
+        Number.isFinite((e as LedgerEntry).d) &&
+        typeof (e as LedgerEntry).s === 'string'
+    )
+    .slice(-ECONOMY.ledgerMax);
+  // Dual-currency migration: the old single balance becomes the premium Gems balance, 1:1.
+  if (legacyVersion < 3 && safeGems > 0 && migratedLedger.length === 0) {
+    migratedLedger.push({ t: Date.now(), c: 'gems', d: safeGems, s: 'migration:legacy-balance' });
+  }
+
   const r: SaveState = {
     ...d,
     ...o,
-    v: 2,
+    v: 3,
     name: typeof o.name === 'string' && o.name.trim() ? o.name.slice(0, 14) : 'Player',
     av: Math.max(0, Math.min(5, Math.floor(safeNum(o.av, 0)))),
-    gems: Math.floor(safeNum(o.gems, 0)),
+    gems: safeGems,
+    gold: Math.floor(safeNum(o.gold, 0)),
+    ledger: migratedLedger,
+    grantKeys: Array.isArray(o.grantKeys)
+      ? o.grantKeys.filter((k): k is string => typeof k === 'string').slice(-ECONOMY.grantKeysMax)
+      : [],
+    purchases: Array.isArray(o.purchases)
+      ? o.purchases
+          .filter(
+            (p): p is PurchaseRecord =>
+              !!p &&
+              typeof p === 'object' &&
+              typeof (p as PurchaseRecord).key === 'string' &&
+              typeof (p as PurchaseRecord).productId === 'string' &&
+              typeof (p as PurchaseRecord).t === 'number' &&
+              ((p as PurchaseRecord).state === 'granted' || (p as PurchaseRecord).state === 'refunded')
+          )
+          .slice(-50)
+      : [],
+    vipClaimDay: typeof o.vipClaimDay === 'string' ? o.vipClaimDay : '',
     xp: Math.floor(safeNum(o.xp, 0)),
     playerLevel: Math.max(1, Math.floor(safeNum(o.playerLevel, 1))),
     theme: equippedTheme,
@@ -209,6 +258,9 @@ export function migrateSaveStatePayload(rawObj: unknown, todayKey = getTodayKey(
       perfect: Math.floor(safeNum(rawSt.perfect)),
       powerUpsUsed: Math.floor(safeNum(rawSt.powerUpsUsed)),
       coinsEarned: Math.floor(safeNum(rawSt.coinsEarned)),
+      goldEarned: Math.floor(safeNum(rawSt.goldEarned)),
+      // Old saves counted every reward as gems in coinsEarned: carry that over as lifetime Gems earned.
+      gemsEarnedTotal: Math.floor(safeNum(rawSt.gemsEarnedTotal, safeNum(rawSt.coinsEarned))),
     },
     powerUps: sanitizePowerUpInventory(o.powerUps, true),
     powerUpUsage: sanitizePowerUpInventory(o.powerUpUsage, false),

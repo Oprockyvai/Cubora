@@ -6,6 +6,14 @@ import {
   WORLDS,
 } from '../data/constants';
 import {
+  COLOR_GOAL_BIAS,
+  COLOR_TARGET_PER_MOVE,
+  HARD_MOVES_FACTOR,
+  HARD_SCORE_FACTOR,
+  getLevelDifficulty,
+} from '../data/levelConfig';
+import { isPlaceableCell } from './modifiers/frozen';
+import {
   CellCoord,
   GameMode,
   LevelDef,
@@ -16,21 +24,25 @@ import {
 export function makeLevel(n: number): LevelDef {
   const types: LevelGoalType[] = ['score', 'lines', 'item', 'color', 'item', 'combo'];
   const type = types[(n - 1) % 6];
-  let moves = 18 + Math.floor(n / 2);
-  if (n % 10 === 5) {
-    moves = Math.max(10, moves - 4);
-  }
+  const difficulty = getLevelDifficulty(n);
+  const hard = difficulty === 'hard';
+  const baseMoves = 18 + Math.floor(n / 2);
+  const moves = hard ? Math.round(baseMoves * HARD_MOVES_FACTOR) : baseMoves;
   const pre = n < 2 ? 0 : Math.min(14, Math.floor(n / 2));
   const ik = Math.floor((n - 1) / 4) % ITEMS.length;
   const col = (n * 7) % 6;
 
   const t =
     type === 'score'
-      ? Math.round(moves * (4 + Math.min(n, 40) * 0.2))
+      ? Math.round(moves * (4 + Math.min(n, 40) * 0.2) * (hard ? HARD_SCORE_FACTOR : 1))
       : type === 'lines'
       ? 2 + Math.floor(n / 3)
       : type === 'color'
-      ? 5 + n * 2
+      ? // Capped by what the (colour-biased) tray can realistically deliver in the move budget.
+        Math.min(
+          5 + n * 2,
+          Math.floor(moves * COLOR_TARGET_PER_MOVE[hard ? 'hard' : 'normal'])
+        )
       : type === 'item'
       ? Math.min(12, 3 + Math.floor(n / 4))
       : Math.min(5, 2 + Math.floor(n / 10));
@@ -50,6 +62,7 @@ export function makeLevel(n: number): LevelDef {
     s1: moves * 5,
     s2: moves * 8,
     s3: moves * 12,
+    difficulty,
   };
 }
 
@@ -132,7 +145,7 @@ export function fitsOnBoard(
   return coords.every(([a, b]) => {
     const r = r0 + a;
     const c = c0 + b;
-    return r >= 0 && r < GRID_SIZE && c >= 0 && c < GRID_SIZE && board[r * GRID_SIZE + c] < 0;
+    return r >= 0 && r < GRID_SIZE && c >= 0 && c < GRID_SIZE && isPlaceableCell(board[r * GRID_SIZE + c]);
   });
 }
 
@@ -219,7 +232,11 @@ export function createRandomPiece(
     mode === 'classic'
       ? pickShapeForClassicScore(score, rng)
       : SHAPES[Math.min(SHAPES.length - 1, Math.floor(rng() * SHAPES.length))];
-  const k = Math.min(5, Math.floor(rng() * 6));
+  let k = Math.min(5, Math.floor(rng() * 6));
+  // Colour goals: bias part of the tray towards the goal colour so targets are reachable.
+  if (mode === 'level' && lv && lv.type === 'color' && rng() < COLOR_GOAL_BIAS) {
+    k = lv.col;
+  }
   const p: Piece = { c, k };
   if (mode === 'level' && lv && lv.type === 'item' && rng() < 0.4) {
     p.it = lv.ik + 1;

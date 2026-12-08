@@ -3,6 +3,7 @@ import {
   POWER_UP_DEFS,
   POWER_UP_ORDER,
 } from '../data/constants';
+import { powerUpRefillPrice, type Price } from '../data/economy';
 import {
   GameMode,
   HintPlacement,
@@ -10,6 +11,7 @@ import {
   Piece,
   PowerUpId,
   PowerUpInventory,
+  SaveState,
   UndoSnapshot,
 } from '../types/game';
 import {
@@ -17,6 +19,7 @@ import {
   createRandomPiece,
   fitsOnBoard,
 } from './levelLogic';
+import { spend } from './wallet';
 
 export function createStarterInventory(): PowerUpInventory {
   return {
@@ -111,35 +114,33 @@ export function grantPowerUpStock(
   };
 }
 
-export function refillPowerUpWithGems(
-  inventory: PowerUpInventory,
-  gems: number,
-  id: PowerUpId,
-  playerLevel: number
+/** Buys one booster refill with Gold (price from the central economy config). */
+export function refillPowerUp(
+  cb: SaveState,
+  id: PowerUpId
 ): {
   ok: boolean;
-  reason?: 'locked' | 'full' | 'insufficient_gems';
-  inventory: PowerUpInventory;
-  gems: number;
+  reason?: 'locked' | 'full' | 'insufficient_funds';
+  nextCb: SaveState;
+  price: Price;
 } {
-  if (!isPowerUpUnlocked(id, playerLevel)) {
-    return { ok: false, reason: 'locked', inventory, gems };
+  const price = powerUpRefillPrice(id);
+  if (!isPowerUpUnlocked(id, cb.playerLevel)) {
+    return { ok: false, reason: 'locked', nextCb: cb, price };
   }
   const def = POWER_UP_DEFS[id];
-  const cur = Math.max(0, Math.floor(inventory[id] || 0));
+  const cur = Math.max(0, Math.floor(cb.powerUps[id] || 0));
   if (cur >= def.maxQty) {
-    return { ok: false, reason: 'full', inventory, gems };
+    return { ok: false, reason: 'full', nextCb: cb, price };
   }
-  if (gems < def.refillCost) {
-    return { ok: false, reason: 'insufficient_gems', inventory, gems };
+  const paid = spend(cb, price, `booster:${id}`);
+  if (!paid.ok) {
+    return { ok: false, reason: 'insufficient_funds', nextCb: cb, price };
   }
   return {
     ok: true,
-    inventory: {
-      ...inventory,
-      [id]: Math.min(def.maxQty, cur + 1),
-    },
-    gems: gems - def.refillCost,
+    nextCb: { ...paid.cb, powerUps: { ...cb.powerUps, [id]: Math.min(def.maxQty, cur + 1) } },
+    price,
   };
 }
 

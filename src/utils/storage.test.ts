@@ -22,7 +22,7 @@ test('migrateSaveStatePayload preserves all v1 scores, gems, themes, achievement
   };
 
   const migrated = migrateSaveStatePayload(legacyV1, '2026-11-27');
-  assert.equal(migrated.v, 2);
+  assert.equal(migrated.v, 3);
   assert.equal(migrated.name, 'Arjun');
   assert.equal(migrated.gems, 85);
   assert.equal(migrated.theme, 'sunset');
@@ -44,7 +44,7 @@ test('migrateSaveStatePayload recovers safely from corrupted fields', () => {
   };
 
   const recovered = migrateSaveStatePayload(corrupted, '2026-11-27');
-  assert.equal(recovered.v, 2);
+  assert.equal(recovered.v, 3);
   assert.equal(recovered.gems, 0);
   assert.equal(recovered.playerLevel, 1);
   assert.equal(recovered.theme, 'aurora');

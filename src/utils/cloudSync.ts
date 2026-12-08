@@ -366,7 +366,7 @@ export async function syncNow(opts: { keepalive?: boolean } = {}): Promise<boole
 }
 
 /** Conflict choice A: replace this device's progress with the cloud copy (reloads the app). */
-export async function useCloudCopy(): Promise<void> {
+export async function applyCloudCopy(): Promise<void> {
   const cur = requireLink();
   try {
     const { save } = await api<{ save: RemoteSave | null }>('/v1/save', { token: cur.token });
