@@ -21,7 +21,7 @@ Always verify every Play Console form question yourself before final submission.
   Re-check this list against the current "Google Mobile Ads SDK" and "Unity Ads" data disclosure guidance before submitting.
 * Advertising ID declaration: **Yes** - used for advertising (the `com.google.android.gms.permission.AD_ID` permission is merged by the ads SDK).
 * Target audience / Families: if the audience includes under-13s, ads must follow Google Play Families policy and `ADS_CHILD_DIRECTED` must be set to `true` in `codemagic.yaml`; the Unity dashboard child-directed setting must match.
-* In-app purchases: None.
+* In-app purchases: **Yes** (once billing ships): consumable Gold/Gem packs, a non-consumable "Remove Ads", and VIP subscriptions (monthly/yearly). Products, review steps and the required Play Console declarations are in `PLAY_BILLING_SETUP.md`. Purchases are processed by Google Play. If a verification backend is used, the purchase token and product id are sent to it: declare **Purchase history** under Data Safety and mention it in the privacy policy.
 * Special Android permissions: `INTERNET`, `ACCESS_NETWORK_STATE`, `AD_ID` (all used only by the ads SDKs).
 
 ## Android Release Build Notes
