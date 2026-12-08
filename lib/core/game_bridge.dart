@@ -11,7 +11,9 @@ enum HapticLevel { none, tick, light, medium, heavy }
 ///  * JS -> Flutter : `CuboraBridge.postMessage('h:<ms>')` (haptics)
 ///  * Flutter -> JS : `__cuboraBack()`, `__cuboraPause()`, `__cuboraResume()`,
 ///                    `__cuboraAdState(rewardedReady, interstitialReady)`,
-///                    `__cuboraAdResult(requestId, outcome)`
+///                    `__cuboraAdResult(requestId, outcome)`,
+///                    `__cuboraBilling(state)`, `__cuboraGrant({key, productId})`
+///                    (billing messages `b:...` are parsed by billing_policy.dart)
 class GameBridge {
   GameBridge._();
 

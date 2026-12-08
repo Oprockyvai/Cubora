@@ -55,6 +55,9 @@ class AdsService {
 
   AdStateListener? onStateChanged;
 
+  /// Returns true while interstitials must not be shown (Remove Ads or an active VIP).
+  bool Function()? suppressInterstitials;
+
   bool _started = false;
   bool _privacyRequired = false;
   bool _sdkReady = false;
@@ -274,6 +277,8 @@ class AdsService {
   /// allows it and one is ready. Returns `true` once the ad was closed/failed
   /// (or immediately `false` if nothing was shown).
   Future<bool> maybeShowInterstitial() {
+    // Remove Ads / VIP: never show full-screen interstitials (rewarded ads stay opt-in).
+    if (suppressInterstitials?.call() ?? false) return Future.value(false);
     if (_showing || !_policy.shouldShow(DateTime.now())) {
       return Future.value(false);
     }
