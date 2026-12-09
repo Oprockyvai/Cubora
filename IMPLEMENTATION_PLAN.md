@@ -10,7 +10,7 @@ Based on `AUDIT_REPORT.md`. Nothing below has been implemented yet. Locked produ
 - **Phase 4 visual: partly done.** The only 3 symbol characters are now SVG icons and a test (`noEmoji.test.ts`) keeps emoji/symbols out; original Gold coin added; automated layout audit of Home, Missions, Awards, Collection, Stats, Daily and Level Map at 360/390/430 px found and fixed 3 real issues (wallet pill squeezing the profile pill, Stats milestone strip overflowing, XP bar overflowing). Not audited yet: in-game screen, Win/Fail/Tools modals, Settings, Profile, and no pixel-level polish pass or real-device check.
 - **Phase 5 performance: tooling done, device numbers missing.** Quality tiers + auto downgrade + Settings control + dev frame meter are in (`PERFORMANCE_REPORT.md`); sandbox measurements only (animation counts, particle counts, auto-downgrade test). No real-device FPS yet and map DOM windowing (~7,500 nodes) is not done.
 - **Phase 6 monetization: built, NOT production-complete.** Shop, Gold/Gem packs, Remove Ads, VIP (no interstitials + daily Gold), restore, purchase history, idempotent grants/refund handling, native entitlements. Pure Dart logic verified with the real Dart SDK; the Flutter billing service was checked against the real plugin source but **not compiled**, and there is **no verification backend** (release builds sell nothing until `BILLING_VERIFY_URL` is set). See `PLAY_BILLING_SETUP.md`.
-- Phase 7 (QA/release) not started.
+- **Phase 7 QA/release: checklist written, gates partly run.** `RELEASE_CHECKLIST.md` lists what ran in the sandbox and what must still pass (Flutter analyze/test/build, device tests, real purchases, privacy policy contact, rollout and rollback plans). Also added a sample Play verification Worker in `backend/play-verify-worker/` (10 tests; never run against the real Google API).
 
 ## Decisions needed before coding
 
@@ -57,3 +57,4 @@ Run everything available; `RELEASE_CHECKLIST.md`; update Data Safety, privacy po
 
 ## Deliverables status
 `AUDIT_REPORT.md` ✅ · `IMPLEMENTATION_PLAN.md` ✅ · `ECONOMY_DESIGN.md` (Phase 3) · `PLAY_BILLING_SETUP.md` (Phase 6) · `PERFORMANCE_REPORT.md` (Phase 5) · `RELEASE_CHECKLIST.md` (Phase 7).
+- **QUARK link fixes (game side) done on 8 Dec:** pasted "ABCD-EFGH" codes now work (`cleanQuarkCode`), the card shows the real waiting period from `GET /v1/quark/campaign` (fails soft), README/AUDIT/privacy policies/Play answers brought in line with the code, `ADS_TEST` comments added. **Backend items B1-B6 not started: the backend zip was not provided.**

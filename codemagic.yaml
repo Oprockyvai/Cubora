@@ -11,7 +11,7 @@ workflows:
         PACKAGE_NAME: "cubora.blockclash.game"
         # TEST ads until the app is live on Play. Flip to "false" ONLY for the real
         # Play Store release (never click your own live ads - it can ban the account).
-        ADS_TEST: "true"
+        ADS_TEST: "true"  # QA/internal builds only (Google test ad units). Never upload this workflow's artifacts to Play.
         # "true" only if the Play Console target audience includes children.
         ADS_CHILD_DIRECTED: "false"
         # Optional cloud save backend (see cubora-backend/README.md), e.g.
@@ -28,6 +28,7 @@ workflows:
         script: |
           npm install --no-audit --no-fund
           npx --yes tsx --test src/utils/*.test.ts src/utils/modifiers/*.test.ts
+          node --test backend/play-verify-worker/worker.test.mjs
           npm run lint
           npm run build
       - name: Build offline WebView game bundle (assets/game/index.html)
@@ -83,7 +84,7 @@ workflows:
         PACKAGE_NAME: "cubora.blockclash.game"
         # "false" = REAL ads (Play Store release build). Do not click your own live ads.
         # Set back to "true" for any build you will test on your own phone.
-        ADS_TEST: "false"
+        ADS_TEST: "false"  # Play Store release only (real ads). Never install this build on your own phone for testing.
         ADS_CHILD_DIRECTED: "false"
         # Cloud save backend URL (https). "" = no cloud save. If set, use the cloud privacy policy
         # (store/privacy_policy_cloud.html) and update Play Data Safety (see store/play_console_answers.md).
@@ -93,6 +94,7 @@ workflows:
         script: |
           npm install --no-audit --no-fund
           npx --yes tsx --test src/utils/*.test.ts src/utils/modifiers/*.test.ts
+          node --test backend/play-verify-worker/worker.test.mjs
           npm run lint
           npm run build
       - name: Build offline WebView game bundle (assets/game/index.html)
