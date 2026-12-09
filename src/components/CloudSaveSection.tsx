@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { TickIcon } from './Icons';
+import { CLAIM_WINDOW_NOTE, QUARK_CODE_LENGTH, cleanQuarkCode, describeHold } from '../utils/quarkCode';
 import {
   CloudError,
   CloudSummary,
@@ -8,6 +9,7 @@ import {
   deleteCloudData,
   disconnectCloud,
   connectQuark,
+  fetchQuarkCampaign,
   keepThisDevice,
   refreshQuark,
   summarizeLocal,
@@ -88,10 +90,27 @@ export default function CloudSaveSection({ onInteract }: Props) {
   const [restoring, setRestoring] = useState(false);
   const [armed, press] = useArmed();
   const [qCode, setQCode] = useState('');
+  const [holdHours, setHoldHours] = useState<number | null>(null);
 
   useEffect(() => {
     void refreshQuark();
   }, [st.connected]);
+
+  // The real waiting period comes from the active QUARK campaign. Any failure leaves it null and
+  // the text below is shown without a number.
+  useEffect(() => {
+    if (!st.connected || !st.quarkEnabled) {
+      setHoldHours(null);
+      return;
+    }
+    let alive = true;
+    void fetchQuarkCampaign().then((c) => {
+      if (alive) setHoldHours(c ? c.holdHours : null);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [st.connected, st.quarkEnabled, st.quarkLinked]);
 
   if (!st.enabled) return null;
 
@@ -382,14 +401,13 @@ export default function CloudSaveSection({ onInteract }: Props) {
                     autoCapitalize="characters"
                     autoComplete="off"
                     spellCheck={false}
-                    maxLength={8}
-                    onChange={(e) => setQCode(e.target.value.replace(/[^A-Za-z0-9]/g, ''))}
+                    onChange={(e) => setQCode(cleanQuarkCode(e.target.value))}
                   />
                   <button
                     type="button"
                     className="btn2 show btn-inline"
                     id="quarkConnect"
-                    disabled={busy || qCode.length !== 8}
+                    disabled={busy || qCode.length !== QUARK_CODE_LENGTH}
                     onClick={onQuark}
                   >
                     {busy ? 'Working…' : 'Connect'}
@@ -399,8 +417,8 @@ export default function CloudSaveSection({ onInteract }: Props) {
             )}
           </div>
           <p className="fine">
-            Rewards unlock 24 hours after you reach a level. Claim them in the QUARK app. You have 30 days after
-            the campaign ends. Only an anonymous player ID and your level are sent to QUARK Network.
+            {describeHold(holdHours)} {CLAIM_WINDOW_NOTE} Only an anonymous player ID and your level are sent
+            to QUARK Network.
           </p>
         </>
       )}
