@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react';
+import { cleanQuarkCode } from './quarkCode';
 import { areLocalSavesBlocked, blockLocalSaves, RESUME_STORAGE_KEY } from './storage';
 
 /**
@@ -431,6 +432,30 @@ export async function refreshQuark(): Promise<void> {
   }
 }
 
+export interface QuarkCampaignInfo {
+  /** Hours between reaching a level and the reward unlocking (set by QUARK admin). */
+  holdHours: number;
+}
+
+/**
+ * Reads the active campaign's waiting period from the backend (`GET /v1/quark/campaign`).
+ * Fails soft: any problem (offline, not linked, older backend without the route, `campaign: null`,
+ * malformed data) returns null and the UI shows its text without a number.
+ */
+export async function fetchQuarkCampaign(): Promise<QuarkCampaignInfo | null> {
+  if (!CLOUD_ENABLED || !link) return null;
+  try {
+    const res = await api<{ campaign?: { holdHours?: unknown } | null; unavailable?: boolean }>('/v1/quark/campaign', {
+      token: link.token,
+    });
+    const hours = res?.campaign?.holdHours;
+    if (typeof hours !== 'number' || !Number.isFinite(hours) || hours < 0 || hours > 24 * 365) return null;
+    return { holdHours: hours };
+  } catch {
+    return null;
+  }
+}
+
 /** Links this game account to a QUARK account using the 8-character code from the QUARK app. */
 export async function connectQuark(code: string): Promise<void> {
   const cur = requireLink();
@@ -441,7 +466,7 @@ export async function connectQuark(code: string): Promise<void> {
     if (err instanceof CloudError && err.code === 'unauthorized') throw err;
   }
   try {
-    await api<{ success: boolean }>('/v1/quark/connect', { method: 'POST', token: cur.token, body: { code: code.trim() } });
+    await api<{ success: boolean }>('/v1/quark/connect', { method: 'POST', token: cur.token, body: { code: cleanQuarkCode(code) } });
   } catch (err) {
     dropLinkIfUnauthorized(err);
     throw err;
