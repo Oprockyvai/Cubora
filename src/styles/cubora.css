@@ -7177,3 +7177,146 @@ html[data-quality='low'] .hero-world-chip {
 .shop-state.refunded {
   color: #ff9a9a;
 }
+
+/* ===========================
+   GOOGLE ACCOUNT (Settings)
+   =========================== */
+.gauth-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 0;
+  min-height: 60px;
+}
+
+.gauth-row + .gauth-row {
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.gauth-avatar {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  flex: none;
+  object-fit: cover;
+  border: 1.5px solid rgba(168, 190, 255, 0.35);
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.gauth-avatar-fallback {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  flex: none;
+  display: grid;
+  place-items: center;
+  font: 800 16px var(--font-display);
+  color: #1f1300;
+  background: linear-gradient(155deg, #ffd966, #f5a623);
+  border: 1.5px solid rgba(255, 255, 255, 0.35);
+}
+
+.gauth-meta {
+  flex: 1;
+  min-width: 0;
+}
+
+.gauth-meta b {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14.5px;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.gauth-meta small {
+  display: block;
+  color: var(--mut);
+  font-size: 12px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.gauth-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 7px;
+  border-radius: 6px;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #3de69c;
+  background: rgba(61, 230, 156, 0.12);
+  border: 1px solid rgba(61, 230, 156, 0.35);
+  flex: none;
+}
+
+.gauth-badge svg {
+  width: 11px;
+  height: 11px;
+}
+
+.gauth-btn {
+  width: 100%;
+  min-height: 46px;
+  margin: 4px 0 10px;
+  padding: 10px 16px;
+  border-radius: var(--radius-btn);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: #ffffff;
+  color: #171d2e;
+  font: 700 14px var(--font-body);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28);
+  transition: transform 0.12s, filter 0.15s, opacity 0.15s;
+}
+
+.gauth-btn:hover:not(:disabled) {
+  filter: brightness(0.96);
+}
+
+.gauth-btn:disabled {
+  opacity: 0.65;
+  cursor: default;
+}
+
+.gauth-btn svg {
+  width: 20px;
+  height: 20px;
+  flex: none;
+}
+
+.gauth-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+}
+
+.gauth-status {
+  margin: 2px 0 8px;
+  padding: 8px 11px;
+  border-radius: 12px;
+  font-size: 12px;
+  line-height: 1.4;
+  background: rgba(52, 211, 255, 0.1);
+  border: 1px solid rgba(52, 211, 255, 0.28);
+  color: var(--text);
+}
+
+.gauth-status.err {
+  background: rgba(255, 79, 110, 0.12);
+  border-color: rgba(255, 79, 110, 0.4);
+  color: #ffb2bf;
+}
+

@@ -1,0 +1,158 @@
+{
+  "entities": {
+    "UserAccount": {
+      "title": "UserAccount",
+      "description": "Authenticated Google user profile and summary stats stored privately per user.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the account owner."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 320,
+          "description": "Verified Google/Gmail address."
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 100,
+          "description": "Display name from Google profile."
+        },
+        "photoURL": {
+          "type": "string",
+          "maxLength": 1024,
+          "description": "Avatar URL from Google profile or empty string."
+        },
+        "playerLevel": {
+          "type": "integer",
+          "description": "Player rank level."
+        },
+        "unlockedLevel": {
+          "type": "integer",
+          "description": "Highest unlocked Journey level."
+        },
+        "bestScore": {
+          "type": "integer",
+          "description": "Highest score achieved."
+        },
+        "gold": {
+          "type": "integer",
+          "description": "Current Gold balance."
+        },
+        "gems": {
+          "type": "integer",
+          "description": "Current Gems balance."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the account doc was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the account doc was last updated."
+        }
+      },
+      "required": [
+        "uid",
+        "email",
+        "displayName",
+        "photoURL",
+        "playerLevel",
+        "unlockedLevel",
+        "bestScore",
+        "gold",
+        "gems",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CloudSaveDocument": {
+      "title": "CloudSaveDocument",
+      "description": "Full game progress backup associated with a signed-in Google account.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the owner."
+        },
+        "playerLevel": {
+          "type": "integer",
+          "description": "Player rank level at sync time."
+        },
+        "unlockedLevel": {
+          "type": "integer",
+          "description": "Highest unlocked Journey level at sync time."
+        },
+        "bestScore": {
+          "type": "integer",
+          "description": "Highest score at sync time."
+        },
+        "gold": {
+          "type": "integer",
+          "description": "Gold balance at sync time."
+        },
+        "gems": {
+          "type": "integer",
+          "description": "Gems balance at sync time."
+        },
+        "classicBest": {
+          "type": "integer",
+          "description": "Classic endless best score."
+        },
+        "cb": {
+          "type": "object",
+          "description": "Native Map representation of SaveState."
+        },
+        "prog": {
+          "type": "object",
+          "description": "Native Map representation of LevelProgress."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when cloud save was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when cloud save was last synced."
+        }
+      },
+      "required": [
+        "uid",
+        "playerLevel",
+        "unlockedLevel",
+        "bestScore",
+        "gold",
+        "gems",
+        "classicBest",
+        "cb",
+        "prog",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": {
+        "$ref": "#/entities/UserAccount"
+      },
+      "description": "Private owner-only user profile and summary stats for Google-authenticated players."
+    },
+    "/users/{userId}/cloudSave/{saveId}": {
+      "schema": {
+        "$ref": "#/entities/CloudSaveDocument"
+      },
+      "description": "Owner-only cloud progress backup subcollection gated by the parent user account."
+    }
+  }
+}

@@ -5,4 +5,9 @@ import tailwindcss from '@tailwindcss/vite';
 export default defineConfig(({ mode }) => ({
   base: mode === 'android' ? './' : '/',
   plugins: [react(), tailwindcss()],
+  server: {
+    host: '0.0.0.0',
+    port: 3000,
+    allowedHosts: true,
+  },
 }));

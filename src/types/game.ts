@@ -18,13 +18,16 @@ export type SoundPackId = 'default' | 'crystal' | 'arcade' | 'zen';
 
 export type LeaderboardKey = 'classic' | 't90' | 't180' | 't300' | 'level';
 
+export type LevelDifficulty = 'normal' | 'hard';
+
 export type PageId =
   | 'pgSet'
   | 'pgStat'
   | 'pgAch'
   | 'pgThm'
   | 'pgLb'
-  | 'pgMis';
+  | 'pgMis'
+  | 'pgShop';
 
 export type PowerUpId =
   | 'hammer'
@@ -58,6 +61,7 @@ export interface LevelDef {
   s1: number;
   s2: number;
   s3: number;
+  difficulty?: LevelDifficulty;
 }
 
 export interface SettingsState {
@@ -83,6 +87,8 @@ export interface StatsState {
   perfect: number;
   powerUpsUsed: number;
   coinsEarned: number;
+  goldEarned?: number;
+  gemsEarnedTotal?: number;
 }
 
 export interface DailyState {
@@ -151,8 +157,23 @@ export interface MatchHistoryEntry {
   powerUpsUsed: number;
   xpEarned: number;
   gemsEarned: number;
+  goldEarned?: number;
   won: boolean;
   durationSec: number;
+}
+
+export interface LedgerEntry {
+  t: number;
+  c: 'gold' | 'gems';
+  d: number;
+  s: string;
+}
+
+export interface PurchaseRecord {
+  key: string;
+  productId: string;
+  t: number;
+  state: 'granted' | 'refunded';
 }
 
 export interface SaveState {
@@ -160,6 +181,11 @@ export interface SaveState {
   name: string;
   av: number;
   gems: number;
+  gold: number;
+  ledger: LedgerEntry[];
+  grantKeys: string[];
+  purchases: PurchaseRecord[];
+  vipClaimDay: string;
   xp: number;
   playerLevel: number;
   theme: ThemeId;

@@ -18,6 +18,7 @@ Block Clash is an 8x8 block puzzle game: React 19 + TypeScript + Vite in `src/`,
 |---|---|---|
 | Ads (AdMob with Unity Ads mediation, UMP consent) | what the ad SDKs collect under their own policies | when an ad is requested or shown |
 | Cloud save | a copy of your save under an anonymous account (random ID + recovery code, no email) | only if the build has `CLOUD_API_URL` set and the player turns it on |
+| Google Sign-In (Firebase Auth + Firestore) | Google profile (`uid`, email, display name, photo URL) and optional game backup | only if the player chooses "Continue with Google" in Settings |
 | QUARK link | an anonymous player ID and the level, sent by our backend, never by the app | only after the player enters a QUARK link code |
 | Purchases (Google Play Billing) | payment is handled by Google Play; with a verification backend the app sends the product ID, purchase token and order ID to it | only when buying or restoring; release builds sell nothing until a verification URL is set (`PLAY_BILLING_SETUP.md`) |
 
@@ -29,11 +30,10 @@ QUARK secrets (`QUARK_APP_ID`, `QUARK_APP_SECRET`) exist only on the backend, ne
 - `npm run build:android` — single-file offline bundle into `assets/game/` for the Flutter WebView
 - `npm run lint` — TypeScript + ESLint
 - `npm test` — game logic tests (`npx --yes tsx --test src/utils/*.test.ts src/utils/modifiers/*.test.ts`)
-- `npm run test:backend` — purchase verification Worker tests
 - `flutter pub get && flutter analyze && flutter test` — Android shell (needs the Flutter SDK)
 
 ## Optional cloud save and QUARK
-Deploy the separate `cubora-backend` project and set `CLOUD_API_URL` in `codemagic.yaml` to its https URL. Leave it empty to ship a build with no cloud UI at all. The QUARK card appears only when the backend reports QUARK as enabled. If cloud save is on, publish `store/privacy_policy_cloud.html` and update Play Data Safety (`store/play_console_answers.md`).
+Deploy the separate `cubora-backend` project and set `CLOUD_API_URL` in `codemagic.yaml` to its https URL (both Codemagic workflows currently point to `https://cubora-backend.skrifathr.workers.dev`). Leave it empty to ship a build without the anonymous cloud save / QUARK UI. The QUARK card appears only when the backend reports QUARK as enabled. When cloud or Google sign-in features are enabled, publish `store/privacy_policy_cloud.html` and update Play Data Safety (`store/play_console_answers.md`).
 
 ## More documentation
-`AUDIT_REPORT.md` (audit), `IMPLEMENTATION_PLAN.md` (status), `ECONOMY_DESIGN.md`, `PERFORMANCE_REPORT.md`, `PLAY_BILLING_SETUP.md`, `RELEASE_CHECKLIST.md`.
+`AUDIT_REPORT.md` (audit), `IMPLEMENTATION_PLAN.md` (status), `ECONOMY_DESIGN.md`, `PERFORMANCE_REPORT.md`, `PLAY_BILLING_SETUP.md`, `docs/AUDIT.md`, `store/play_console_answers.md`.

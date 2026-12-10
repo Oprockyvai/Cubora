@@ -39,6 +39,8 @@ import ShopPage from './ShopPage';
 import { describeLedgerSource } from '../utils/wallet';
 import { setQualityPref, useQuality, type QualityPref } from '../utils/quality';
 import CloudSaveSection from './CloudSaveSection';
+import { AccountSettingsSection } from './AccountSettingsSection';
+import type { CloudAccountBackup } from '../utils/firebaseAccount';
 import { CLOUD_ENABLED } from '../utils/cloudSync';
 import {
   countEndlessUnlocked,
@@ -65,6 +67,7 @@ interface PagesProps {
   activePage: PageId | null;
   cb: SaveState;
   prog: LevelProgress;
+  classicBest: number;
   lbTab: LeaderboardKey;
   onChangeLbTab: (tab: LeaderboardKey) => void;
   onClose: () => void;
@@ -81,6 +84,7 @@ interface PagesProps {
   onOpenDailyModal: () => void;
   onOpenAchievementDetail: (ach: AchievementDef) => void;
   onOpenHistoryDetail: (entry: MatchHistoryEntry) => void;
+  onRestoreCloudBackup: (backup: CloudAccountBackup) => void;
   onInteract: () => void;
 }
 
@@ -88,6 +92,7 @@ export const Pages: React.FC<PagesProps> = ({
   activePage,
   cb,
   prog,
+  classicBest,
   lbTab,
   onChangeLbTab,
   onClose,
@@ -104,6 +109,7 @@ export const Pages: React.FC<PagesProps> = ({
   onOpenDailyModal,
   onOpenAchievementDetail,
   onOpenHistoryDetail,
+  onRestoreCloudBackup,
   onInteract,
 }) => {
   const adState = useAdState();
@@ -218,6 +224,14 @@ export const Pages: React.FC<PagesProps> = ({
           <i style={{ width: '44px' }} />
         </div>
         <div className="pgc" id="setC">
+          <AccountSettingsSection
+            cb={cb}
+            prog={prog}
+            classicBest={classicBest}
+            onRestoreBackup={onRestoreCloudBackup}
+            onInteract={onInteract}
+          />
+
           <div className="sec">Audio</div>
           <div className="pc">
             {renderToggleRow('mus', 'Music', 'Ambient procedural soundtrack')}

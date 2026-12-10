@@ -17,25 +17,33 @@
 <body>
 <main>
   <h1>Block Clash — Privacy Policy</h1>
-  <p class="m">Last updated: 8 December 2026</p>
+  <p class="m">Last updated: 10 December 2026</p>
 
-  <p>Block Clash ("the app") is a block puzzle game that plays fully offline. In short: <strong>your progress is stored on your device. If you choose to turn on the optional Cloud save feature, a copy of your game progress is stored on our server so you can restore it on another phone. Ads shown in the app are provided by third-party advertising partners, described below.</strong></p>
+  <p>Block Clash ("the app") is a block puzzle game that plays offline by default. In short: <strong>your progress is stored on your device. If you choose to turn on the optional anonymous Cloud save or sign in with your Google Account in Settings, a copy of your game progress is stored on our servers so you can restore it later. Ads shown in the app are provided by third-party advertising partners, described below.</strong></p>
 
   <h2>Information we collect</h2>
-  <p>The app works without any account and asks for no personal details. We only collect information if you turn on the optional Cloud save (see below). When ads are shown, our advertising partners (see below) may collect certain device and usage information, such as your advertising ID, IP address, device and app information, and ad interactions, to serve and measure ads and to prevent fraud.</p>
+  <p>The app works without any account and asks for no personal details during offline play. We only collect information if you turn on the optional anonymous Cloud save or sign in with Google in Settings (both described below). When ads are shown, our advertising partners (see below) may collect certain device and usage information, such as your advertising ID, IP address, device and app information, and ad interactions, to serve and measure ads and to prevent fraud.</p>
 
   <h2>Information stored on your device</h2>
   <p>Your local game data (level progress, high scores, Gold and Gems balances, purchase records, unlocked themes, sound/haptics/motion preferences, tutorial state, and local profile name/avatar) is saved on your device so your progress persists across sessions. You can delete this data anytime via in-game Settings ("Reset all data") or by clearing app storage / uninstalling.</p>
 
-  <h2>Optional Cloud save</h2>
-  <p>Cloud save is off until you turn it on in Settings &gt; Cloud save. When you do, we create an anonymous account for you. There is no email, name, phone number or password: the account is identified by a random ID, and you receive a random <em>recovery code</em> that you keep to restore your progress on another device.</p>
+  <h2>Optional anonymous Cloud save &amp; QUARK Network</h2>
+  <p>Anonymous Cloud save is off until you turn it on in Settings &gt; Cloud save. When you do, we create an anonymous account for you. There is no email, name, phone number or password: the account is identified by a random ID, and you receive a random <em>recovery code</em> that you keep to restore your progress on another device.</p>
   <ul>
     <li><strong>What we store:</strong> the random account ID, a hash of your recovery code (not the code itself), sign-in tokens (stored hashed) for your devices, and a copy of your game progress (level progress, high scores, Gold and Gems balances, purchase records of product and date, unlocked items, settings, and profile name/avatar you chose) with timestamps.</li>
     <li><strong>Technical data:</strong> like any online service, our server briefly handles your IP address to deliver responses and to limit abuse (rate limiting). We do not use it to identify you and we do not use it for advertising.</li>
     <li><strong>Purpose:</strong> only to back up and restore your game progress. We do not sell this data, share it with advertisers, or use it for analytics.</li>
     <li><strong>Hosting:</strong> the data is stored with our infrastructure provider, Cloudflare, and sent over HTTPS. Anyone who has your recovery code can load your progress, so keep it private.</li>
-    <li><strong>Optional QUARK Network rewards:</strong> if you choose "Connect QUARK" in Settings and enter a link code from the QUARK app, our server sends QUARK Network your anonymous player ID and your game level so they can pay rewards to your QUARK account. Nothing is sent to QUARK unless you connect. QUARK processes this data under its own privacy policy. Your level is checked and rate-limited on our server before it is reported.</li>
-    <li><strong>Deleting your data:</strong> in the app go to Settings &gt; Cloud save &gt; Delete cloud data. If you no longer have the app, enter your recovery code on the deletion page: <a href="https://cubora-backend.skrifathr.workers.dev/account-deletion">https://cubora-backend.skrifathr.workers.dev/account-deletion</a>. Deletion removes your account and the cloud copy permanently. If you never turn on Cloud save, nothing is stored on our server.</li>
+    <li><strong>Optional QUARK Network rewards:</strong> if you choose "Connect QUARK" in Settings and enter a link code from the QUARK app, our server sends QUARK Network your anonymous player ID and your game level so they can pay rewards to your QUARK account. Nothing is sent to QUARK unless you connect. QUARK processes this data under its own privacy policy. Your level is verified on our server before it is reported.</li>
+    <li><strong>Deleting your anonymous Cloud save data:</strong> in the app go to Settings &gt; Cloud save &gt; Delete cloud data. If you no longer have the app, enter your recovery code on the deletion page: <a href="https://cubora-backend.skrifathr.workers.dev/account-deletion">https://cubora-backend.skrifathr.workers.dev/account-deletion</a>. Deletion removes your anonymous account and the cloud copy permanently. If you never turn on Cloud save, nothing is stored on our Cloudflare backend.</li>
+  </ul>
+
+  <h2>Optional Google Account Sign-In (Firebase)</h2>
+  <p>If you choose "Continue with Google" under Settings &gt; Google Account, the app uses Google Firebase Authentication and Cloud Firestore:</p>
+  <ul>
+    <li><strong>What we store:</strong> your Firebase user ID, Google email address, display name, profile photo URL, and (when you tap Sync) your game summary and cloud backup (save state, level progress, classic high score, Gold/Gems balances, unlocked items, and timestamps).</li>
+    <li><strong>Purpose:</strong> only to sign you in and store/restore your game backup across sessions. We do not sell this data or share it with advertisers.</li>
+    <li><strong>Deleting Google-backed data:</strong> to request deletion of your Firebase Authentication record and Cloud Firestore backup, use the developer contact details shown on the Google Play listing.</li>
   </ul>
 
   <h2>Permissions</h2>

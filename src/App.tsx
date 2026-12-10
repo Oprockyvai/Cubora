@@ -25,6 +25,7 @@ import {
   markLocalReset,
   registerCloudFlush,
 } from './utils/cloudSync';
+import type { CloudAccountBackup } from './utils/firebaseAccount';
 import { TutorialModal } from './components/TutorialModal';
 import { ActiveStreakFlare } from './components/WinStreakOverlay';
 import {
@@ -2578,6 +2579,24 @@ export function App() {
     });
   };
 
+  const handleRestoreCloudBackup = useCallback(
+    (backup: CloudAccountBackup) => {
+      cbRef.current = backup.cb;
+      progRef.current = backup.prog;
+      classicBestRef.current = backup.classicBest;
+      setCb(backup.cb);
+      setProg(backup.prog);
+      setClassicBest(backup.classicBest);
+      saveGameState(backup.cb);
+      saveProgress(backup.prog);
+      saveClassicBest(backup.classicBest);
+      eraseResumeSnapshot();
+      audioEngine.sfx('reward');
+      showGemToast('Cloud backup restored');
+    },
+    [eraseResumeSnapshot, showGemToast]
+  );
+
   const nextLifeText =
     livesState.n < MAX_LIVES && livesState.t
       ? formatMs(LIFE_REGEN_MS - (nowTick - livesState.t))
@@ -2685,6 +2704,7 @@ export function App() {
         activePage={activePage}
         cb={cb}
         prog={prog}
+        classicBest={classicBest}
         lbTab={lbTab}
         onChangeLbTab={setLbTab}
         onClose={() => setActivePage(null)}
@@ -2717,6 +2737,7 @@ export function App() {
         onOpenDailyModal={() => setShowDaily(true)}
         onOpenAchievementDetail={(ach) => setSelectedAchievement(ach)}
         onOpenHistoryDetail={(entry) => setSelectedHistory(entry)}
+        onRestoreCloudBackup={handleRestoreCloudBackup}
         onInteract={handleInteract}
       />
 

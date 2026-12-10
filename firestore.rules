@@ -1,0 +1,185 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net: default deny everything
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Hardened Global Primitives
+    function isValidId(id) {
+      return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedOwner(userId) {
+      return isSignedIn()
+        && request.auth.uid == userId
+        && request.auth.token.email_verified == true;
+    }
+
+    // Validation Blueprint: UserAccount
+    function isValidUserAccount(data) {
+      return data.keys().hasAll([
+          'uid', 'email', 'displayName', 'photoURL',
+          'playerLevel', 'unlockedLevel', 'bestScore', 'gold', 'gems',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'email', 'displayName', 'photoURL',
+          'playerLevel', 'unlockedLevel', 'bestScore', 'gold', 'gems',
+          'createdAt', 'updatedAt'
+        ])
+        && data.uid is string
+        && data.uid == request.auth.uid
+        && data.uid.size() > 0
+        && data.uid.size() <= 128
+        && data.uid.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.email is string
+        && data.email.size() > 0
+        && data.email.size() <= 320
+        && data.displayName is string
+        && data.displayName.size() <= 100
+        && data.photoURL is string
+        && data.photoURL.size() <= 1024
+        && data.playerLevel is int
+        && data.playerLevel >= 1
+        && data.playerLevel <= 10000
+        && data.unlockedLevel is int
+        && data.unlockedLevel >= 1
+        && data.unlockedLevel <= 10000
+        && data.bestScore is int
+        && data.bestScore >= 0
+        && data.bestScore <= 1000000000
+        && data.gold is int
+        && data.gold >= 0
+        && data.gold <= 1000000000
+        && data.gems is int
+        && data.gems >= 0
+        && data.gems <= 1000000000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Validation Blueprint: CloudSaveDocument
+    function isValidCloudSave(data) {
+      return data.keys().hasAll([
+          'uid', 'playerLevel', 'unlockedLevel', 'bestScore', 'gold', 'gems',
+          'classicBest', 'cb', 'prog', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'playerLevel', 'unlockedLevel', 'bestScore', 'gold', 'gems',
+          'classicBest', 'cb', 'prog', 'createdAt', 'updatedAt'
+        ])
+        && data.uid is string
+        && data.uid == request.auth.uid
+        && data.uid.size() > 0
+        && data.uid.size() <= 128
+        && data.uid.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.playerLevel is int
+        && data.playerLevel >= 1
+        && data.playerLevel <= 10000
+        && data.unlockedLevel is int
+        && data.unlockedLevel >= 1
+        && data.unlockedLevel <= 10000
+        && data.bestScore is int
+        && data.bestScore >= 0
+        && data.bestScore <= 1000000000
+        && data.gold is int
+        && data.gold >= 0
+        && data.gold <= 1000000000
+        && data.gems is int
+        && data.gems >= 0
+        && data.gems <= 1000000000
+        && data.classicBest is int
+        && data.classicBest >= 0
+        && data.classicBest <= 1000000000
+        && data.cb is map
+        && data.cb.keys().size() <= 60
+        && data.prog is map
+        && data.prog.keys().hasAll(['u', 's'])
+        && data.prog.keys().hasOnly(['u', 's'])
+        && data.prog.u is int
+        && data.prog.u >= 1
+        && data.prog.u <= 10000
+        && data.prog.s is map
+        && data.prog.s.keys().size() <= 500
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isParentUserOwner(userId) {
+      return exists(/databases/$(database)/documents/users/$(userId))
+        && get(/databases/$(database)/documents/users/$(userId)).data.uid == request.auth.uid;
+    }
+
+    match /users/{userId} {
+      allow get: if isVerifiedOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isVerifiedOwner(userId)
+        && isValidId(userId)
+        && isValidUserAccount(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedOwner(userId)
+        && isValidId(userId)
+        && isValidUserAccount(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly(['email', 'displayName', 'photoURL', 'updatedAt'])
+          || incoming().diff(existing()).affectedKeys().hasOnly(['playerLevel', 'unlockedLevel', 'bestScore', 'gold', 'gems', 'updatedAt'])
+          || incoming().diff(existing()).affectedKeys().hasOnly(['email', 'displayName', 'photoURL', 'playerLevel', 'unlockedLevel', 'bestScore', 'gold', 'gems', 'updatedAt'])
+        );
+
+      allow delete: if isVerifiedOwner(userId) && isValidId(userId);
+
+      match /cloudSave/{saveId} {
+        allow get: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && saveId == 'primary'
+          && isParentUserOwner(userId);
+        allow list: if false;
+
+        allow create: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && saveId == 'primary'
+          && isValidCloudSave(incoming())
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && isParentUserOwner(userId);
+
+        allow update: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && saveId == 'primary'
+          && isValidCloudSave(incoming())
+          && incoming().uid == existing().uid
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'playerLevel', 'unlockedLevel', 'bestScore', 'gold', 'gems', 'classicBest', 'cb', 'prog', 'updatedAt'
+          ])
+          && isParentUserOwner(userId);
+
+        allow delete: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && saveId == 'primary'
+          && isParentUserOwner(userId);
+      }
+    }
+  }
+}
